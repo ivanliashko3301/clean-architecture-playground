@@ -4,7 +4,8 @@
   "description": "Core for Clean Architecture Playground",
   "type": "module",
   "exports": {
-    ".": "./index.js"
+    ".": "./index.js",
+    "./test-fixtures": "./test-fixtures.js"
   },
   "author": "trofima",
   "license": "ISC",
