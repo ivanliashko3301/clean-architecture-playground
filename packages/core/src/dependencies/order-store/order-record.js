@@ -1,5 +1,4 @@
-import {isIsoDate, isNonNegativeNumber, isString, oneOf} from '../../validation/validation.js'
-import {makeRecord} from '../records.js'
+import {findInvalidFields, isIsoDate, isNonNegativeNumber, isObject, isString, oneOf, pickFields} from '../../validation/validation.js'
 import {OrderStoreError} from './order-store.js'
 
 export const OrderRecord = {
@@ -7,18 +6,21 @@ export const OrderRecord = {
 
   fulfillmentStatuses: ['pending', 'fulfilled'],
 
-  make: (record) => makeRecord(record, {
-    name: 'order',
-    ErrorType: OrderStoreError,
-    shape: {
-      id: isString,
-      createdDate: isIsoDate,
-      updatedDate: isIsoDate,
-      user: isString,
-      sum: isNonNegativeNumber,
-      paymentStatus: oneOf(...OrderRecord.paymentStatuses),
-      fulfillmentStatus: oneOf(...OrderRecord.fulfillmentStatuses),
-      shippingAddress: isString,
-    },
-  }),
+  make: (record) => {
+    if (!isObject(record)) throw OrderStoreError.invalidRecord('order', 'is not an object')
+    const invalidFields = findInvalidFields(record, shape)
+    if (invalidFields.length) throw OrderStoreError.invalidRecord('order', `has invalid fields: ${invalidFields.join(', ')}`)
+    return pickFields(record, shape)
+  },
+}
+
+const shape = {
+  id: isString,
+  createdDate: isIsoDate,
+  updatedDate: isIsoDate,
+  user: isString,
+  sum: isNonNegativeNumber,
+  paymentStatus: oneOf(...OrderRecord.paymentStatuses),
+  fulfillmentStatus: oneOf(...OrderRecord.fulfillmentStatuses),
+  shippingAddress: isString,
 }

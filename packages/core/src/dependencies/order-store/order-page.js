@@ -1,21 +1,14 @@
-import {isNonNegativeInteger} from '../../validation/validation.js'
-import {makeRecord} from '../records.js'
+import {findInvalidFields, isNonNegativeInteger, isObject} from '../../validation/validation.js'
 import {OrderStoreError} from './order-store.js'
 import {OrderRecord} from './order-record.js'
 
 export const OrderPage = {
   make: (page) => {
-    const {list, total} = makeRecord(page, {
-      name: 'order page',
-      ErrorType: OrderStoreError,
-      shape: {
-        list: Array.isArray,
-        total: isNonNegativeInteger,
-      },
-      constraints: {
-        'total is less than list length': ({list, total}) => total >= list.length,
-      },
-    })
+    if (!isObject(page)) throw OrderStoreError.invalidRecord('order page', 'is not an object')
+    const invalidFields = findInvalidFields(page, shape)
+    if (invalidFields.length) throw OrderStoreError.invalidRecord('order page', `has invalid fields: ${invalidFields.join(', ')}`)
+    const {list, total} = page
+    if (total < list.length) throw OrderStoreError.invalidRecord('order page', 'total is less than list length')
     return {list: list.map(OrderRecord.make), total}
   },
 
@@ -30,4 +23,9 @@ export const OrderPage = {
   },
 
   isEmpty: ({list}) => list.length === 0,
+}
+
+const shape = {
+  list: Array.isArray,
+  total: isNonNegativeInteger,
 }

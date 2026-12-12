@@ -17,7 +17,4 @@ export const isObject = (value) => value !== null && typeof value === 'object' &
 
 export const findInvalidFields = (data, shape) => Object.keys(shape).filter((field) => !shape[field](data[field]))
 
-export const findViolatedConstraints = (data, constraints) =>
-  Object.keys(constraints).filter((constraint) => !constraints[constraint](data))
-
 export const pickFields = (data, shape) => Object.fromEntries(Object.keys(shape).map((field) => [field, data[field]]))
