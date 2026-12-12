@@ -2,7 +2,7 @@ import {assert} from 'chai'
 import {InputError} from '../../errors/input-error.js'
 import {assertCoreErrorAsync} from '../../errors/test-fixtures.js'
 import {setupLoadedOrder, setupOrder} from '../test-fixtures.js'
-import {DataStoreError} from '../../dependencies/data-store/data-store.js'
+import {OrderStoreError} from '../../dependencies/order-store/order-store.js'
 import {OrderRecordStub} from '../../dependencies/order-store/test-fixtures.js'
 import {UserRecordStub} from '../../dependencies/user-store/test-fixtures.js'
 
@@ -75,7 +75,7 @@ suite('Render order', () => {
   ].forEach(({message, code}) => {
     test('present error, when data getting failed', async () => {
       const {order, presentation, orderStore} = setupOrder()
-      orderStore.getOrder.fails(new DataStoreError(message, {code}))
+      orderStore.getOrder.fails(new OrderStoreError(message, {code}))
 
       await order.render('id')
 
@@ -178,7 +178,7 @@ suite('Render order', () => {
 
       const renderingPrevious = order.render('previous')
       const renderingLatest = order.render('latest')
-      const previousOrderFailure = orderStore.getOrder.reject(0, new DataStoreError('Oj vej', {code: '001'}))
+      const previousOrderFailure = orderStore.getOrder.reject(0, new OrderStoreError('Oj vej', {code: '001'}))
       await previousOrderFailure
       await renderingPrevious
 

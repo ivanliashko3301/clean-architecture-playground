@@ -1,7 +1,8 @@
 import {assert} from 'chai'
 import {OrderPage} from './order-page.js'
 import {OrderPageStub, OrderRecordStub} from './test-fixtures.js'
-import {assertInvalidRecord} from '../data-store/test-fixtures.js'
+import {assertInvalidRecord} from '../test-fixtures.js'
+import {OrderStoreError} from './order-store.js'
 
 suite('order page', () => {
   suite('make', () => {
@@ -18,7 +19,7 @@ suite('order page', () => {
 
     test('reject not an object', () => {
       for (const value of [undefined, null, 'page', 1, []])
-        assertInvalidRecord(OrderPage.make, value, 'Invalid order page record: is not an object')
+        assertInvalidRecord(OrderPage.make, value, {type: OrderStoreError, message: 'Invalid order page record: is not an object'})
     })
 
     test('reject invalid fields', () => {
@@ -32,7 +33,7 @@ suite('order page', () => {
           assertInvalidRecord(
             OrderPage.make,
             OrderPageStub.makeCorrupted({[field]: value}),
-            `Invalid order page record: has invalid fields: ${field}`,
+            {type: OrderStoreError, message: `Invalid order page record: has invalid fields: ${field}`},
           )
     })
 
@@ -40,7 +41,7 @@ suite('order page', () => {
       assertInvalidRecord(
         OrderPage.make,
         OrderPageStub.makeCorrupted({list: OrderRecordStub.makeMany(2), total: 1}),
-        'Invalid order page record: total is less than list length',
+        {type: OrderStoreError, message: 'Invalid order page record: total is less than list length'},
       )
     })
 
@@ -48,7 +49,7 @@ suite('order page', () => {
       assertInvalidRecord(
         OrderPage.make,
         OrderPageStub.makeCorrupted({list: [OrderRecordStub.make(), OrderRecordStub.makeCorrupted({sum: -1})]}),
-        'Invalid order record: has invalid fields: sum',
+        {type: OrderStoreError, message: 'Invalid order record: has invalid fields: sum'},
       )
     })
   })

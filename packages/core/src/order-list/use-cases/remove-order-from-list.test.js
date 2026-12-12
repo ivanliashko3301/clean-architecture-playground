@@ -2,7 +2,7 @@ import {assert} from 'chai'
 import {assertCoreErrorAsync} from '../../errors/test-fixtures.js'
 import {InputError} from '../../errors/input-error.js'
 import {OrderListPresentationStub, setupOrderList} from '../test-fixtures.js'
-import {DataStoreError} from '../../dependencies/data-store/data-store.js'
+import {OrderStoreError} from '../../dependencies/order-store/order-store.js'
 
 suite('Remove order from list', () => {
   test('ask for removal confirmation', async () => {
@@ -87,7 +87,7 @@ suite('Remove order from list', () => {
       presentation: OrderListPresentationStub.make({offset: 1, list: [order]}),
     })
     notifier.confirm.returns(true)
-    orderStore.removeOrder.fails(new DataStoreError('Oj vej', {code: '001'}))
+    orderStore.removeOrder.fails(new OrderStoreError('Oj vej', {code: '001'}))
 
     await orderList.removeOrder('1')
 
@@ -104,11 +104,11 @@ suite('Remove order from list', () => {
     })
     notifier.confirm.returns(true)
 
-    orderStore.removeOrder.fails(new DataStoreError('Oj vej', {code: '001'}))
+    orderStore.removeOrder.fails(new OrderStoreError('Oj vej', {code: '001'}))
     await orderList.removeOrder('1')
     assert.deepEqual(notifier.showNotification.lastCall, [{type: 'error', message: 'Oj vej'}])
 
-    orderStore.removeOrder.fails(new DataStoreError('Oj vavoj', {code: '100'}))
+    orderStore.removeOrder.fails(new OrderStoreError('Oj vavoj', {code: '100'}))
     await orderList.removeOrder('1')
     assert.deepEqual(notifier.showNotification.lastCall, [{type: 'error', message: 'Oj vavoj'}])
   })
@@ -194,7 +194,7 @@ suite('Remove order from list', () => {
       await notifier.confirm.resolve(0, true)
       await orderList.render()
       const rerendered = presentation.get()
-      await orderStore.removeOrder.reject(0, new DataStoreError('Oj vej', {code: '001'}))
+      await orderStore.removeOrder.reject(0, new OrderStoreError('Oj vej', {code: '001'}))
       await removing
 
       assert.deepEqual(notifier.showNotification.theOnlyCall, [{type: 'error', message: 'Oj vej'}])

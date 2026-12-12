@@ -1,7 +1,7 @@
 import {assert} from 'chai'
 import {assertCoreErrorAsync} from '../../errors/test-fixtures.js'
 import {InputError} from '../../errors/input-error.js'
-import {DataStoreError} from '../../dependencies/data-store/data-store.js'
+import {OrderStoreError} from '../../dependencies/order-store/order-store.js'
 import {OrderListPresentationStub, setupOrderList} from '../test-fixtures.js'
 import {OrderRecordStub, OrderPageStub} from '../../dependencies/order-store/test-fixtures.js'
 import {UserRecordStub} from '../../dependencies/user-store/test-fixtures.js'
@@ -28,7 +28,7 @@ suite('update order list', () => {
   ].forEach(({message, code}) => {
     test('present error, when data getting failed and list is empty', async () => {
       const {orderList, presentation, orderStore} = setupOrderList()
-      orderStore.listOrders.fails(new DataStoreError(message, {code}))
+      orderStore.listOrders.fails(new OrderStoreError(message, {code}))
 
       await orderList.update()
 
@@ -71,7 +71,7 @@ suite('update order list', () => {
     orderStore.listOrders.defer()
 
     const firstUpdating = orderList.update()
-    await orderStore.listOrders.reject(0, new DataStoreError('Oj vej', {code: '001'}))
+    await orderStore.listOrders.reject(0, new OrderStoreError('Oj vej', {code: '001'}))
     await firstUpdating
     assert.deepInclude(presentation.get(), {
       loading: false,
@@ -99,7 +99,7 @@ suite('update order list', () => {
       const {orderList, presentation, orderStore, notifier} = setupOrderList({
         presentation: OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder()]}),
       })
-      orderStore.listOrders.fails(new DataStoreError(message, {code}))
+      orderStore.listOrders.fails(new OrderStoreError(message, {code}))
 
       await orderList.update()
 
@@ -511,7 +511,7 @@ suite('update order list', () => {
       const loading = orderList.update()
       const refreshing = orderList.update({refresh: true})
 
-      await orderStore.listOrders.reject(0, new DataStoreError('Oj vej', {code: '001'}))
+      await orderStore.listOrders.reject(0, new OrderStoreError('Oj vej', {code: '001'}))
       await loading
 
       assert.isFalse(notifier.showNotification.called)

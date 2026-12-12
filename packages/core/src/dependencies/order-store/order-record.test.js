@@ -1,7 +1,8 @@
 import {assert} from 'chai'
 import {OrderRecord} from './order-record.js'
 import {OrderRecordStub} from './test-fixtures.js'
-import {assertInvalidRecord} from '../data-store/test-fixtures.js'
+import {assertInvalidRecord} from '../test-fixtures.js'
+import {OrderStoreError} from './order-store.js'
 
 suite('order record', () => {
   suite('make', () => {
@@ -17,7 +18,7 @@ suite('order record', () => {
 
     test('reject not an object', () => {
       for (const value of [undefined, null, 'order', 1, []])
-        assertInvalidRecord(OrderRecord.make, value, 'Invalid order record: is not an object')
+        assertInvalidRecord(OrderRecord.make, value, {type: OrderStoreError, message: 'Invalid order record: is not an object'})
     })
 
     test('reject invalid fields', () => {
@@ -37,7 +38,7 @@ suite('order record', () => {
           assertInvalidRecord(
             OrderRecord.make,
             OrderRecordStub.makeCorrupted({[field]: value}),
-            `Invalid order record: has invalid fields: ${field}`,
+            {type: OrderStoreError, message: `Invalid order record: has invalid fields: ${field}`},
           )
     })
 
@@ -45,7 +46,7 @@ suite('order record', () => {
       assertInvalidRecord(
         OrderRecord.make,
         OrderRecordStub.makeCorrupted({id: 1, sum: -1}),
-        'Invalid order record: has invalid fields: id, sum',
+        {type: OrderStoreError, message: 'Invalid order record: has invalid fields: id, sum'},
       )
     })
   })
