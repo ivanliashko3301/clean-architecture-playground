@@ -1,21 +1,23 @@
-import {DataStoreMock, OrderPageStub} from '../dependencies/data-store/test-fixtures.js'
+import {OrderStoreMock, OrderPageStub} from '../dependencies/order-store/test-fixtures.js'
+import {UserStoreMock} from '../dependencies/user-store/test-fixtures.js'
 import {NavigatorMock} from '../dependencies/navigator/test-fixtures.js'
 import {NotifierMock} from '../dependencies/notifier/test-fixtures.js'
 import {OrderListFacade} from './order-list-facade.js'
 import {OrderListPresentation} from './order-list-presentation.js'
 
 export const setupOrderList = ({presentation: initialPresentation} = {}) => {
-  const dataStore = new DataStoreMock()
+  const orderStore = new OrderStoreMock()
+  const userStore = new UserStoreMock()
   const navigator = new NavigatorMock()
   const notifier = new NotifierMock()
-  dataStore.get.forArg(0, 'users').returns([])
-  dataStore.get.forArg(0, 'orders').returns(OrderPageStub.make())
-  const orderList = OrderListFacade({dataStore, navigator, notifier})
+  userStore.getUsers.returns([])
+  orderStore.listOrders.returns(OrderPageStub.make())
+  const orderList = OrderListFacade({orderStore, userStore, navigator, notifier})
   if (initialPresentation) orderList.presentation.update(() => initialPresentation)
   return {
     orderList,
     presentation: orderList.presentation,
-    dataStore, navigator, notifier,
+    orderStore, userStore, navigator, notifier,
   }
 }
 

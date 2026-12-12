@@ -1,5 +1,5 @@
 import {isIsoDate, isNonNegativeNumber, isString, oneOf} from '../../validation/validation.js'
-import {makeRecord} from './data-store.js'
+import {makeRecord} from '../data-store/data-store.js'
 
 export const OrderRecord = {
   paymentStatuses: ['paid', 'unpaid'],

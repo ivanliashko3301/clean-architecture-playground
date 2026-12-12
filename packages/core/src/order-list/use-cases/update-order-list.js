@@ -1,9 +1,9 @@
 import {InputError} from '../../errors/input-error.js'
 import {OrderListPresentation} from '../order-list-presentation.js'
-import {OrderPage} from '../../dependencies/data-store/order-page.js'
-import {UserRecord} from '../../dependencies/data-store/user-record.js'
+import {OrderPage} from '../../dependencies/order-store/order-page.js'
+import {UserRecord} from '../../dependencies/user-store/user-record.js'
 
-export const UpdateOrderList = ({presentation, dataStore, notifier}) => {
+export const UpdateOrderList = ({presentation, orderStore, userStore, notifier}) => {
   let abortController
 
   return async ({refresh = false} = {}) => {
@@ -17,10 +17,10 @@ export const UpdateOrderList = ({presentation, dataStore, notifier}) => {
       const query = refresh
         ? OrderListPresentation.getRefreshQuery(presentationModel)
         : OrderListPresentation.getNextPageQuery(presentationModel)
-      const page = OrderPage.make(await dataStore.get('orders', query, signal))
+      const page = OrderPage.make(await orderStore.listOrders(query, {signal}))
       signal.throwIfAborted()
       const users = !OrderPage.isEmpty(page)
-        ? UserRecord.makeList(await dataStore.get('users', OrderPage.getUniqueUserIds(page), signal))
+        ? UserRecord.makeList(await userStore.getUsers(OrderPage.getUniqueUserIds(page), {signal}))
         : []
       signal.throwIfAborted()
 

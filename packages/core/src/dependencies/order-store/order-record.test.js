@@ -1,6 +1,7 @@
 import {assert} from 'chai'
 import {OrderRecord} from './order-record.js'
-import {OrderRecordStub, assertInvalidRecord} from './test-fixtures.js'
+import {OrderRecordStub} from './test-fixtures.js'
+import {assertInvalidRecord} from '../data-store/test-fixtures.js'
 
 suite('order record', () => {
   suite('make', () => {

@@ -1,5 +1,5 @@
 import {InputError} from '../errors/input-error.js'
-import {OrderRecord} from '../dependencies/data-store/order-record.js'
+import {OrderRecord} from '../dependencies/order-store/order-record.js'
 import {isNonBlankString, isObject, oneOf} from '../validation/validation.js'
 
 export const OrderPresentation = {

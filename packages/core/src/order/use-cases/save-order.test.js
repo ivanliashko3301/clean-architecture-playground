@@ -1,7 +1,8 @@
 import {assert} from 'chai'
 import {InputError} from '../../errors/input-error.js'
 import {setupLoadedOrder, setupOrder} from '../test-fixtures.js'
-import {OrderRecordStub, UserRecordStub} from '../../dependencies/data-store/test-fixtures.js'
+import {OrderRecordStub} from '../../dependencies/order-store/test-fixtures.js'
+import {UserRecordStub} from '../../dependencies/user-store/test-fixtures.js'
 
 suite('Save order', () => {
   test('present loader', async () => {
@@ -17,32 +18,31 @@ suite('Save order', () => {
   ].forEach(({id, userId}) => {
     test('save order to data store', async () => {
       const orderRecord = OrderRecordStub.make({id, user: userId})
-      const {order, dataStore} = await setupLoadedOrder({order: orderRecord, user: UserRecordStub.make({id: userId})})
+      const {order, orderStore} = await setupLoadedOrder({order: orderRecord, user: UserRecordStub.make({id: userId})})
 
       await order.save()
 
-      assert.deepEqual(dataStore.set.lastCall, ['order', orderRecord])
+      assert.deepEqual(orderStore.saveOrder.lastCall, [orderRecord])
     })
   })
 
   test('save changed fields to data store', async () => {
     const orderRecord = OrderRecordStub.make({paymentStatus: 'unpaid', shippingAddress: 'old address'})
-    const {order, dataStore} = await setupLoadedOrder({order: orderRecord})
+    const {order, orderStore} = await setupLoadedOrder({order: orderRecord})
     order.changeField('paymentStatus', 'paid')
     order.changeField('shippingAddress', 'new address')
 
     await order.save()
 
-    assert.deepEqual(dataStore.set.lastCall, [
-      'order',
+    assert.deepEqual(orderStore.saveOrder.lastCall, [
       {...orderRecord, paymentStatus: 'paid', shippingAddress: 'new address'},
     ])
   })
 
   ;['Oj vej', 'Oj vavoj'].forEach((message) => {
     test('show error notification, when saving failed', async () => {
-      const {order, presentation, dataStore, notifier} = await setupLoadedOrder()
-      dataStore.set.fails(new Error(message))
+      const {order, presentation, orderStore, notifier} = await setupLoadedOrder()
+      orderStore.saveOrder.fails(new Error(message))
 
       await order.save()
 
@@ -60,7 +60,7 @@ suite('Save order', () => {
   })
 
   test('reject saving, when order has field errors', async () => {
-    const {order, presentation, dataStore, navigator} = await setupLoadedOrder()
+    const {order, presentation, orderStore, navigator} = await setupLoadedOrder()
     order.changeField('paymentStatus', 'refunded')
     const presentationWithErrors = presentation.get()
 
@@ -69,43 +69,43 @@ suite('Save order', () => {
     assert.instanceOf(error, InputError)
     assert.equal(error.message, 'Order with field errors cannot be saved')
     assert.equal(error.code, 'order-has-field-errors')
-    assert.isFalse(dataStore.set.called)
+    assert.isFalse(orderStore.saveOrder.called)
     assert.isFalse(navigator.close.called)
     assert.deepEqual(presentation.get(), presentationWithErrors)
   })
 
   test('save, when field errors are fixed', async () => {
-    const {order, dataStore} = await setupLoadedOrder()
+    const {order, orderStore} = await setupLoadedOrder()
     order.changeField('paymentStatus', 'refunded')
     order.changeField('paymentStatus', 'paid')
 
     await order.save()
 
-    assert.isTrue(dataStore.set.called)
+    assert.isTrue(orderStore.saveOrder.called)
   })
 
   test('reject saving, when order is not loaded', async () => {
-    const {order, dataStore} = setupOrder()
+    const {order, orderStore} = setupOrder()
 
     const error = await order.save().catch((error) => error)
 
     assert.instanceOf(error, InputError)
     assert.equal(error.message, 'Order is not editable')
     assert.equal(error.code, 'order-not-editable')
-    assert.isFalse(dataStore.set.called)
+    assert.isFalse(orderStore.saveOrder.called)
   })
 
   test('reject saving, while order is being saved', async () => {
-    const {order, dataStore} = await setupLoadedOrder()
-    dataStore.set.defer()
+    const {order, orderStore} = await setupLoadedOrder()
+    orderStore.saveOrder.defer()
     const saving = order.save()
 
     const error = await order.save().catch((error) => error)
 
     assert.instanceOf(error, InputError)
     assert.equal(error.code, 'order-not-editable')
-    assert.equal(dataStore.set.callCount, 1)
-    await dataStore.set.resolve(0)
+    assert.equal(orderStore.saveOrder.callCount, 1)
+    await orderStore.saveOrder.resolve(0)
     await saving
   })
 })

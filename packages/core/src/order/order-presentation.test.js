@@ -3,7 +3,8 @@ import {InputError} from '../errors/input-error.js'
 import {assertCoreError} from '../errors/test-fixtures.js'
 import {OrderPresentation} from './order-presentation.js'
 import {OrderPresentationStub} from './test-fixtures.js'
-import {OrderRecordStub, UserRecordStub} from '../dependencies/data-store/test-fixtures.js'
+import {OrderRecordStub} from '../dependencies/order-store/test-fixtures.js'
+import {UserRecordStub} from '../dependencies/user-store/test-fixtures.js'
 
 suite('order presentation', () => {
   suite('make', () => {

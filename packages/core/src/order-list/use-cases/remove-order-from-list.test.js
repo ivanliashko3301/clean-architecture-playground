@@ -16,14 +16,14 @@ suite('Remove order from list', () => {
   })
 
   test('mark order as updating', async () => {
-    const {orderList, presentation, notifier, dataStore} = setupOrderList({
+    const {orderList, presentation, notifier, orderStore} = setupOrderList({
       presentation: OrderListPresentationStub.make({list: [
         OrderListPresentationStub.makeOrder({id: '1', updating: false}),
         OrderListPresentationStub.makeOrder({id: '2', updating: false}),
       ]}),
     })
     notifier.confirm.defer()
-    dataStore.remove.defer()
+    orderStore.removeOrder.defer()
 
     orderList.removeOrder('1')
     orderList.removeOrder('2')
@@ -34,20 +34,20 @@ suite('Remove order from list', () => {
     assert.equal(order1.updating, true)
     assert.equal(order2.updating, true)
 
-    await Promise.all([dataStore.remove.resolve(0), dataStore.remove.resolve(1)])
+    await Promise.all([orderStore.removeOrder.resolve(0), orderStore.removeOrder.resolve(1)])
   })
 
   test('remove order, when confirmed', async () => {
     const order1 = OrderListPresentationStub.makeOrder({id: '1'})
     const order2 = OrderListPresentationStub.makeOrder({id: '2'})
-    const {orderList, presentation, dataStore, notifier} = setupOrderList({
+    const {orderList, presentation, orderStore, notifier} = setupOrderList({
       presentation: OrderListPresentationStub.make({offset: 2, total: 3, list: [order1, order2]}),
     })
     notifier.confirm.returns(true)
 
     await orderList.removeOrder('1')
 
-    assert.deepEqual(dataStore.remove.lastCall, ['order', '1'])
+    assert.deepEqual(orderStore.removeOrder.lastCall, ['1'])
     assert.deepInclude(presentation.get(), {
       list: [order2],
       offset: 1,
@@ -56,7 +56,7 @@ suite('Remove order from list', () => {
 
     await orderList.removeOrder('2')
 
-    assert.deepEqual(dataStore.remove.lastCall, ['order', '2'])
+    assert.deepEqual(orderStore.removeOrder.lastCall, ['2'])
     assert.deepInclude(presentation.get(), {
       list: [],
       offset: 0,
@@ -66,14 +66,14 @@ suite('Remove order from list', () => {
 
   test('do not remove order, when not confirmed', async () => {
     const order = OrderListPresentationStub.makeOrder({id: '1'})
-    const {orderList, presentation, dataStore, notifier} = setupOrderList({
+    const {orderList, presentation, orderStore, notifier} = setupOrderList({
       presentation: OrderListPresentationStub.make({offset: 1, total: 2, list: [order]}),
     })
     notifier.confirm.returns(false)
 
     await orderList.removeOrder('1')
 
-    assert.deepEqual(dataStore.remove.called, false)
+    assert.deepEqual(orderStore.removeOrder.called, false)
     assert.deepInclude(presentation.get(), {
       list: [order],
       offset: 1,
@@ -83,11 +83,11 @@ suite('Remove order from list', () => {
 
   test('do not remove order, when data store operation failed', async () => {
     const order = OrderListPresentationStub.makeOrder({id: '1', updating: false})
-    const {orderList, presentation, dataStore, notifier} = setupOrderList({
+    const {orderList, presentation, orderStore, notifier} = setupOrderList({
       presentation: OrderListPresentationStub.make({offset: 1, list: [order]}),
     })
     notifier.confirm.returns(true)
-    dataStore.remove.fails(new DataStoreError('Oj vej', {code: '001'}))
+    orderStore.removeOrder.fails(new DataStoreError('Oj vej', {code: '001'}))
 
     await orderList.removeOrder('1')
 
@@ -99,22 +99,22 @@ suite('Remove order from list', () => {
 
   test('show notification, when data store operation failed', async () => {
     const order = OrderListPresentationStub.makeOrder({id: '1', updating: false})
-    const {orderList, dataStore, notifier} = setupOrderList({
+    const {orderList, orderStore, notifier} = setupOrderList({
       presentation: OrderListPresentationStub.make({offset: 1, list: [order]}),
     })
     notifier.confirm.returns(true)
 
-    dataStore.remove.fails(new DataStoreError('Oj vej', {code: '001'}))
+    orderStore.removeOrder.fails(new DataStoreError('Oj vej', {code: '001'}))
     await orderList.removeOrder('1')
     assert.deepEqual(notifier.showNotification.lastCall, [{type: 'error', message: 'Oj vej'}])
 
-    dataStore.remove.fails(new DataStoreError('Oj vavoj', {code: '100'}))
+    orderStore.removeOrder.fails(new DataStoreError('Oj vavoj', {code: '100'}))
     await orderList.removeOrder('1')
     assert.deepEqual(notifier.showNotification.lastCall, [{type: 'error', message: 'Oj vavoj'}])
   })
 
   test('reject removing order, which is not in the list', async () => {
-    const {orderList, presentation, notifier, dataStore} = setupOrderList({
+    const {orderList, presentation, notifier, orderStore} = setupOrderList({
       presentation: OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: '1'})], offset: 1, total: 1}),
     })
     const initialPresentation = presentation.get()
@@ -125,16 +125,16 @@ suite('Remove order from list', () => {
       code: 'order-not-in-list',
     })
     assert.isFalse(notifier.confirm.called)
-    assert.isFalse(dataStore.remove.called)
+    assert.isFalse(orderStore.removeOrder.called)
     assert.deepEqual(presentation.get(), initialPresentation)
   })
 
   test('reject removing order, which is being removed', async () => {
-    const {orderList, notifier, dataStore} = setupOrderList({
+    const {orderList, notifier, orderStore} = setupOrderList({
       presentation: OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: '1'})], offset: 1, total: 1}),
     })
     notifier.confirm.defer()
-    dataStore.remove.defer()
+    orderStore.removeOrder.defer()
     const removing = orderList.removeOrder('1')
     await notifier.confirm.resolve(0, true)
 
@@ -143,8 +143,8 @@ suite('Remove order from list', () => {
       message: 'Order "1" is being updated',
       code: 'order-is-updating',
     })
-    assert.equal(dataStore.remove.callCount, 1)
-    await dataStore.remove.resolve(0)
+    assert.equal(orderStore.removeOrder.callCount, 1)
+    await orderStore.removeOrder.resolve(0)
     await removing
   })
 
@@ -154,7 +154,7 @@ suite('Remove order from list', () => {
     })
 
     test('do not remove order, which is no longer listed after confirmation', async () => {
-      const {orderList, presentation, dataStore, notifier} = setupRerendered()
+      const {orderList, presentation, orderStore, notifier} = setupRerendered()
       notifier.confirm.defer()
 
       const removing = orderList.removeOrder('1')
@@ -163,38 +163,38 @@ suite('Remove order from list', () => {
       await notifier.confirm.resolve(0, true)
       await removing
 
-      assert.isFalse(dataStore.remove.called)
+      assert.isFalse(orderStore.removeOrder.called)
       assert.isFalse(notifier.showNotification.called)
       assert.deepEqual(presentation.get(), rerendered)
     })
 
     test('keep rerendered list, when removal succeeded', async () => {
-      const {orderList, presentation, dataStore, notifier} = setupRerendered()
+      const {orderList, presentation, orderStore, notifier} = setupRerendered()
       notifier.confirm.defer()
-      dataStore.remove.defer()
+      orderStore.removeOrder.defer()
 
       const removing = orderList.removeOrder('1')
       await notifier.confirm.resolve(0, true)
       await orderList.render()
       const rerendered = presentation.get()
-      await dataStore.remove.resolve(0)
+      await orderStore.removeOrder.resolve(0)
       await removing
 
-      assert.deepEqual(dataStore.remove.theOnlyCall, ['order', '1'])
+      assert.deepEqual(orderStore.removeOrder.theOnlyCall, ['1'])
       assert.isFalse(notifier.showNotification.called)
       assert.deepEqual(presentation.get(), rerendered)
     })
 
     test('keep rerendered list and show notification, when removal failed', async () => {
-      const {orderList, presentation, dataStore, notifier} = setupRerendered()
+      const {orderList, presentation, orderStore, notifier} = setupRerendered()
       notifier.confirm.defer()
-      dataStore.remove.defer()
+      orderStore.removeOrder.defer()
 
       const removing = orderList.removeOrder('1')
       await notifier.confirm.resolve(0, true)
       await orderList.render()
       const rerendered = presentation.get()
-      await dataStore.remove.reject(0, new DataStoreError('Oj vej', {code: '001'}))
+      await orderStore.removeOrder.reject(0, new DataStoreError('Oj vej', {code: '001'}))
       await removing
 
       assert.deepEqual(notifier.showNotification.theOnlyCall, [{type: 'error', message: 'Oj vej'}])

@@ -1,6 +1,6 @@
 import {InputError} from '../errors/input-error.js'
-import {OrderRecord} from '../dependencies/data-store/order-record.js'
-import {OrderPage} from '../dependencies/data-store/order-page.js'
+import {OrderRecord} from '../dependencies/order-store/order-record.js'
+import {OrderPage} from '../dependencies/order-store/order-page.js'
 import {findInvalidFields, isObject, isPositiveInteger, oneOf, pickFields} from '../validation/validation.js'
 
 export const OrderListPresentation = {

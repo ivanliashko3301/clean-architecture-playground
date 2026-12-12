@@ -6,16 +6,16 @@ import {OpenOrder} from './use-cases/open-order.js'
 import {RemoveOrderFromList} from './use-cases/remove-order-from-list.js'
 import {UpdateOrderInList} from './use-cases/update-order-in-list.js'
 
-export const OrderListFacade = ({dataStore, navigator, notifier}) => {
+export const OrderListFacade = ({orderStore, userStore, navigator, notifier}) => {
   const presentation = Atom.of(OrderListPresentation.make())
-  const updateOrderList = UpdateOrderList({presentation, dataStore, notifier})
+  const updateOrderList = UpdateOrderList({presentation, orderStore, userStore, notifier})
 
   return {
     presentation,
     render: RenderOrderList({presentation, updateOrderList}),
     update: updateOrderList,
     openOrder: OpenOrder({presentation, navigator, notifier}),
-    removeOrder: RemoveOrderFromList({presentation, dataStore, notifier}),
+    removeOrder: RemoveOrderFromList({presentation, orderStore, notifier}),
     updateOrder: UpdateOrderInList({presentation}),
   }
 }

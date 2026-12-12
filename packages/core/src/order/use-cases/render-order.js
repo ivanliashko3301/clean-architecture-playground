@@ -1,9 +1,9 @@
 import {InputError} from '../../errors/input-error.js'
 import {OrderPresentation} from '../order-presentation.js'
-import {OrderRecord} from '../../dependencies/data-store/order-record.js'
-import {UserRecord} from '../../dependencies/data-store/user-record.js'
+import {OrderRecord} from '../../dependencies/order-store/order-record.js'
+import {UserRecord} from '../../dependencies/user-store/user-record.js'
 
-export const RenderOrder = ({presentation, dataStore}) => {
+export const RenderOrder = ({presentation, orderStore, userStore}) => {
   let abortController
 
   return async (id) => {
@@ -14,9 +14,9 @@ export const RenderOrder = ({presentation, dataStore}) => {
     const {signal} = abortController
     presentation.update(() => OrderPresentation.make({busy: true}))
     try {
-      const order = OrderRecord.make(await dataStore.get('order', {id}, signal))
+      const order = OrderRecord.make(await orderStore.getOrder(id, {signal}))
       signal.throwIfAborted()
-      const user = UserRecord.make(await dataStore.get('user', order.user, signal))
+      const user = UserRecord.make(await userStore.getUser(order.user, {signal}))
       signal.throwIfAborted()
       presentation.update(OrderPresentation.setLoaded, {order, user})
     } catch (error) {

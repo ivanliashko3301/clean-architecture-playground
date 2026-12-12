@@ -1,5 +1,5 @@
 import {isNonNegativeInteger} from '../../validation/validation.js'
-import {makeRecord} from './data-store.js'
+import {makeRecord} from '../data-store/data-store.js'
 import {OrderRecord} from './order-record.js'
 
 export const OrderPage = {

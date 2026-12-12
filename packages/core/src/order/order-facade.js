@@ -5,14 +5,14 @@ import {CloseOrder} from './use-cases/close-order.js'
 import {ChangeOrderField} from './use-cases/change-order-field.js'
 import {SaveOrder} from './use-cases/save-order.js'
 
-export const OrderFacade = ({dataStore, navigator, notifier}) => {
+export const OrderFacade = ({orderStore, userStore, navigator, notifier}) => {
   const presentation = Atom.of(OrderPresentation.make())
 
   return {
     presentation,
-    render: RenderOrder({presentation, dataStore}),
+    render: RenderOrder({presentation, orderStore, userStore}),
     close: CloseOrder({presentation, navigator, notifier}),
     changeField: ChangeOrderField({presentation}),
-    save: SaveOrder({presentation, dataStore, navigator, notifier}),
+    save: SaveOrder({presentation, orderStore, navigator, notifier}),
   }
 }

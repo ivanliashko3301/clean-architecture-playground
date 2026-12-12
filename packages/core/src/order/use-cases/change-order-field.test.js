@@ -1,7 +1,8 @@
 import {assert} from 'chai'
 import {InputError} from '../../errors/input-error.js'
 import {assertCoreError} from '../../errors/test-fixtures.js'
-import {OrderRecordStub, UserRecordStub} from '../../dependencies/data-store/test-fixtures.js'
+import {OrderRecordStub} from '../../dependencies/order-store/test-fixtures.js'
+import {UserRecordStub} from '../../dependencies/user-store/test-fixtures.js'
 import {setupLoadedOrder, setupOrder} from '../test-fixtures.js'
 
 suite('change order field', () => {
@@ -128,8 +129,9 @@ suite('change order field', () => {
   })
 
   test('reject change, while order is loading', async () => {
-    const {order, dataStore} = setupOrder()
-    dataStore.get.defer()
+    const {order, orderStore, userStore} = setupOrder()
+    orderStore.getOrder.defer()
+    userStore.getUser.defer()
     const rendering = order.render('orderId')
 
     assertCoreError(() => order.changeField('paymentStatus', 'paid'), {
@@ -137,8 +139,8 @@ suite('change order field', () => {
       message: 'Order is not editable',
       code: 'order-not-editable',
     })
-    await dataStore.get.resolve(0, OrderRecordStub.make())
-    await dataStore.get.resolve(1, UserRecordStub.make())
+    await orderStore.getOrder.resolve(0, OrderRecordStub.make())
+    await userStore.getUser.resolve(0, UserRecordStub.make())
     await rendering
   })
 })

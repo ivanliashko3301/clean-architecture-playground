@@ -1,6 +1,7 @@
 import {assert} from 'chai'
 import {UserRecord} from './user-record.js'
-import {UserRecordStub, assertInvalidRecord} from './test-fixtures.js'
+import {UserRecordStub} from './test-fixtures.js'
+import {assertInvalidRecord} from '../data-store/test-fixtures.js'
 
 suite('user record', () => {
   suite('make', () => {
