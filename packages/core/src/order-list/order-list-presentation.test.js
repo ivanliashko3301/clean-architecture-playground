@@ -309,4 +309,53 @@ suite('order list presentation', () => {
       assert.isTrue(OrderListPresentation.isLoading(OrderListPresentationStub.make({loading: true})))
     })
   })
+
+  suite('is loading first page', () => {
+    test('true, when loading empty list', () => {
+      assert.isTrue(OrderListPresentation.isLoadingFirstPage(OrderListPresentationStub.make({loading: true})))
+    })
+
+    test('false, when loading more orders', () => {
+      const orderList = OrderListPresentationStub.make({loading: true, list: OrderListPresentationStub.makeOrders(1)})
+      assert.isFalse(OrderListPresentation.isLoadingFirstPage(orderList))
+    })
+
+    test('false, when not loading', () => {
+      assert.isFalse(OrderListPresentation.isLoadingFirstPage(OrderListPresentation.make()))
+    })
+  })
+
+  suite('is empty', () => {
+    test('true, when loaded with no orders', () => {
+      assert.isTrue(OrderListPresentation.isEmpty(OrderListPresentationStub.make({total: 0})))
+    })
+
+    test('false, while loading', () => {
+      assert.isFalse(OrderListPresentation.isEmpty(OrderListPresentationStub.make({loading: true})))
+    })
+
+    test('false, when loading failed', () => {
+      assert.isFalse(OrderListPresentation.isEmpty(OrderListPresentationStub.make({error: {message: 'Oj vej', code: 'code'}})))
+    })
+
+    test('false, when there are orders', () => {
+      assert.isFalse(OrderListPresentation.isEmpty(OrderListPresentationStub.make({list: OrderListPresentationStub.makeOrders(1)})))
+    })
+  })
+
+  suite('has more', () => {
+    test('true, when fewer orders are loaded than total', () => {
+      const orderList = OrderListPresentationStub.make({list: OrderListPresentationStub.makeOrders(2), total: 3})
+      assert.isTrue(OrderListPresentation.hasMore(orderList))
+    })
+
+    test('false, when all orders are loaded', () => {
+      const orderList = OrderListPresentationStub.make({list: OrderListPresentationStub.makeOrders(3), total: 3})
+      assert.isFalse(OrderListPresentation.hasMore(orderList))
+    })
+
+    test('false for empty list', () => {
+      assert.isFalse(OrderListPresentation.hasMore(OrderListPresentation.make()))
+    })
+  })
 })

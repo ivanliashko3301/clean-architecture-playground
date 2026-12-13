@@ -83,6 +83,12 @@ export const OrderListPresentation = {
   isOrderUpdating: ({list}, id) => list.find((order) => order.id === id)?.updating === true,
 
   isLoading: ({loading}) => loading,
+
+  isLoadingFirstPage: ({loading, list}) => loading && list.length === 0,
+
+  isEmpty: ({loading, error, total}) => !loading && !error && total === 0,
+
+  hasMore: ({list, total}) => list.length < total,
 }
 
 export const makeOrderNotInListError = (id) =>

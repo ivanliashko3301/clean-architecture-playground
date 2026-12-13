@@ -173,6 +173,9 @@ export declare const OrderListPresentation: {
   hasOrder(orderList: OrderListPresentation, id: string): boolean
   isOrderUpdating(orderList: OrderListPresentation, id: string): boolean
   isLoading(orderList: OrderListPresentation): boolean
+  isLoadingFirstPage(orderList: OrderListPresentation): boolean
+  isEmpty(orderList: OrderListPresentation): boolean
+  hasMore(orderList: OrderListPresentation): boolean
 }
 
 // Facades
