@@ -1,11 +1,11 @@
 import {assert} from 'chai'
 import {setupOrder} from '../test-fixtures.js'
-import {OrderPresentation} from '../order-presentation.js'
+import {Order} from '../order.js'
 
 suite('Close order', () => {
   test('close order form', async () => {
     const {order, navigator} = setupOrder({
-      presentation: OrderPresentation.make({data: {}}),
+      presentation: Order.make({data: {}}),
     })
 
     await order.close()
@@ -15,7 +15,7 @@ suite('Close order', () => {
 
   test('do not close, when has changes and closing is not confirmed', async () => {
     const {order, notifier, navigator} = setupOrder({
-      presentation: OrderPresentation.make({
+      presentation: Order.make({
         originalData: {paymentStatus: 'unpaid'},
         data: {paymentStatus: 'paid'},
       }),
@@ -31,7 +31,7 @@ suite('Close order', () => {
 
   test('close, when has changes and closing is confirmed', async () => {
     const {order, notifier, navigator} = setupOrder({
-      presentation: OrderPresentation.make({
+      presentation: Order.make({
         originalData: {paymentStatus: 'unpaid'},
         data: {paymentStatus: 'paid'},
       }),

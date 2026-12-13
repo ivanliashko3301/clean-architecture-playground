@@ -1,5 +1,5 @@
-import {OrderPresentation} from '../order-presentation.js'
+import {Order} from '../order.js'
 
-export const ChangeOrderField = ({presentation}) => (name, value) => {
-  presentation.update(OrderPresentation.updateField, {name, value})
+export const ChangeOrderField = ({order}) => (name, value) => {
+  order.update(Order.updateField, {name, value})
 }

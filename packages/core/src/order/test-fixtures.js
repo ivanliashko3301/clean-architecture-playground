@@ -3,7 +3,7 @@ import {UserStoreMock, UserRecordStub} from '../dependencies/user-store/test-fix
 import {NavigatorMock} from '../dependencies/navigator/test-fixtures.js'
 import {NotifierMock} from '../dependencies/notifier/test-fixtures.js'
 import {OrderFacade} from './order-facade.js'
-import {OrderPresentation} from './order-presentation.js'
+import {Order} from './order.js'
 
 export const setupOrder = ({presentation: initialPresentation} = {}) => {
   const orderStore = new OrderStoreMock()
@@ -29,9 +29,9 @@ export const setupLoadedOrder = async ({order: orderRecord = OrderRecordStub.mak
   return setup
 }
 
-export const OrderPresentationStub = {
-  makeLoaded: ({order, user} = {}) => OrderPresentation.setLoaded(OrderPresentation.make(), {
-    order: OrderRecordStub.make(order),
-    user: UserRecordStub.make(user),
+export const OrderStub = {
+  makeLoaded: ({order, user} = {}) => Order.setLoaded(Order.make(), {
+    orderRecord: OrderRecordStub.make(order),
+    userRecord: UserRecordStub.make(user),
   }),
 }

@@ -1,22 +1,22 @@
 import {InputError} from '../../errors/input-error.js'
-import {OrderListPresentation} from '../order-list-presentation.js'
+import {OrderList} from '../order-list.js'
 import {OrderPage} from '../../dependencies/order-store/order-page.js'
 import {UserRecord} from '../../dependencies/user-store/user-record.js'
 
-export const UpdateOrderList = ({presentation, orderStore, userStore, notifier}) => {
+export const UpdateOrderList = ({orderList, orderStore, userStore, notifier}) => {
   let abortController
 
   return async ({refresh = false} = {}) => {
-    if (!refresh && presentation.get(OrderListPresentation.isLoading))
+    if (!refresh && orderList.get(OrderList.isLoading))
       throw new InputError('Order list is already loading', {code: 'order-list-is-loading'})
     if (refresh) abortController?.abort()
     abortController = new AbortController()
     const {signal} = abortController
-    const presentationModel = presentation.update(OrderListPresentation.setLoading, true)
+    const listBeforeLoading = orderList.update(OrderList.setLoading, true)
     try {
       const query = refresh
-        ? OrderListPresentation.getRefreshQuery(presentationModel)
-        : OrderListPresentation.getNextPageQuery(presentationModel)
+        ? OrderList.getRefreshQuery(listBeforeLoading)
+        : OrderList.getNextPageQuery(listBeforeLoading)
       const page = OrderPage.make(await orderStore.listOrders(query, {signal}))
       signal.throwIfAborted()
       const users = !OrderPage.isEmpty(page)
@@ -24,11 +24,11 @@ export const UpdateOrderList = ({presentation, orderStore, userStore, notifier})
         : []
       signal.throwIfAborted()
 
-      presentation.update(refresh ? OrderListPresentation.refresh : OrderListPresentation.appendPage, {page, users})
+      orderList.update(refresh ? OrderList.refresh : OrderList.appendPage, {page, users})
     } catch (error) {
       if (signal.aborted) return
-      presentation.update(OrderListPresentation.setError, error)
-      if (OrderListPresentation.hasOrders(presentationModel))
+      orderList.update(OrderList.setError, error)
+      if (OrderList.hasOrders(listBeforeLoading))
         notifier.showNotification({type: 'error', message: error.message})
     }
   }

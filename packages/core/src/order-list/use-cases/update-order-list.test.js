@@ -2,14 +2,14 @@ import {assert} from 'chai'
 import {assertCoreErrorAsync} from '../../errors/test-fixtures.js'
 import {InputError} from '../../errors/input-error.js'
 import {OrderStoreError} from '../../dependencies/order-store/order-store.js'
-import {OrderListPresentationStub, setupOrderList} from '../test-fixtures.js'
+import {OrderListStub, setupOrderList} from '../test-fixtures.js'
 import {OrderRecordStub, OrderPageStub} from '../../dependencies/order-store/test-fixtures.js'
 import {UserRecordStub} from '../../dependencies/user-store/test-fixtures.js'
 
 suite('update order list', () => {
   test('present empty list', async () => {
     const {orderList, presentation, orderStore} = setupOrderList({
-      presentation: OrderListPresentationStub.make({offset: 0, limit: 20}),
+      presentation: OrderListStub.make({offset: 0, limit: 20}),
     })
     orderStore.listOrders.defer()
 
@@ -97,7 +97,7 @@ suite('update order list', () => {
   ].forEach(({message, code}) => {
     test('show error notification, when data getting failed and list is not empty', async () => {
       const {orderList, presentation, orderStore, notifier} = setupOrderList({
-        presentation: OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder()]}),
+        presentation: OrderListStub.make({list: [OrderListStub.makeOrder()]}),
       })
       orderStore.listOrders.fails(new OrderStoreError(message, {code}))
 
@@ -121,7 +121,7 @@ suite('update order list', () => {
   }].forEach(({initialMetadata, orderCount, offset, total}) => {
     test('update order list meta data', async () => {
       const {orderList, presentation, orderStore} = setupOrderList({
-        presentation: OrderListPresentationStub.make(initialMetadata),
+        presentation: OrderListStub.make(initialMetadata),
       })
       orderStore.listOrders
         .for(initialMetadata)
@@ -156,7 +156,7 @@ suite('update order list', () => {
   }].forEach(({orderData, userData}) => {
     test('present order data', async () => {
       const {orderList, presentation, orderStore, userStore} = setupOrderList({
-        presentation: OrderListPresentationStub.make({offset: 0, limit: 1}),
+        presentation: OrderListStub.make({offset: 0, limit: 1}),
       })
       orderStore.listOrders.for({offset: 0, limit: 1})
         .returns(OrderPageStub.make({list: [OrderRecordStub.make(orderData)]}))
@@ -179,7 +179,7 @@ suite('update order list', () => {
 
   test('present all orders data', async () => {
     const {orderList, presentation, orderStore, userStore} = setupOrderList({
-      presentation: OrderListPresentationStub.make({offset: 0, limit: 1}),
+      presentation: OrderListStub.make({offset: 0, limit: 1}),
     })
     orderStore.listOrders.for({offset: 0, limit: 1}).returns(OrderPageStub.make({
       list: [OrderRecordStub.make({
@@ -228,7 +228,7 @@ suite('update order list', () => {
 
   test('present orders of the same user', async () => {
     const {orderList, presentation, orderStore, userStore} = setupOrderList({
-      presentation: OrderListPresentationStub.make({offset: 0, limit: 1}),
+      presentation: OrderListStub.make({offset: 0, limit: 1}),
     })
     orderStore.listOrders
       .for({offset: 0, limit: 1})
@@ -246,7 +246,7 @@ suite('update order list', () => {
 
   test('loads more items to list by default', async () => {
     const {orderList, presentation, orderStore} = setupOrderList({
-      presentation: OrderListPresentationStub.make({offset: 0, limit: 1}),
+      presentation: OrderListStub.make({offset: 0, limit: 1}),
     })
     orderStore.listOrders.for({offset: 0, limit: 1}).returns(OrderPageStub.make({
       list: [OrderRecordStub.make({id: 'id'})],
@@ -279,10 +279,10 @@ suite('update order list', () => {
   }].forEach(({initialOrder, updatedOrder}) => {
     test('refresh order list item', async () => {
       const {orderList, presentation, orderStore} = setupOrderList({
-        presentation: OrderListPresentationStub.make({
+        presentation: OrderListStub.make({
           offset: 1,
           limit: 1,
-          list: [OrderListPresentationStub.makeOrder(initialOrder)],
+          list: [OrderListStub.makeOrder(initialOrder)],
         }),
       })
       orderStore.listOrders.for({offset: 0, limit: 1})
@@ -297,12 +297,12 @@ suite('update order list', () => {
 
   test('refresh all order list items', async () => {
     const {orderList, presentation, orderStore} = setupOrderList({
-      presentation: OrderListPresentationStub.make({
+      presentation: OrderListStub.make({
         offset: 2,
         limit: 1,
         list: [
-          OrderListPresentationStub.makeOrder({paymentStatus: 'unpaid'}),
-          OrderListPresentationStub.makeOrder({fulfillmentStatus: 'pending'}),
+          OrderListStub.makeOrder({paymentStatus: 'unpaid'}),
+          OrderListStub.makeOrder({fulfillmentStatus: 'pending'}),
         ],
       }),
     })
@@ -326,10 +326,10 @@ suite('update order list', () => {
   ].forEach(({currentOffset}) => {
     test('refresh order list of different length', async () => {
       const {orderList, presentation, orderStore} = setupOrderList({
-        presentation: OrderListPresentationStub.make({
+        presentation: OrderListStub.make({
           offset: currentOffset,
           limit: 1,
-          list: OrderListPresentationStub.makeOrders(currentOffset),
+          list: OrderListStub.makeOrders(currentOffset),
         }),
       })
       orderStore.listOrders.for({offset: 0, limit: currentOffset}).returns(OrderPageStub.make({
@@ -345,7 +345,7 @@ suite('update order list', () => {
   })
 
   test('reject updating, while order list is loading', async () => {
-    const {orderList, orderStore} = setupOrderList({presentation: OrderListPresentationStub.make({limit: 1})})
+    const {orderList, orderStore} = setupOrderList({presentation: OrderListStub.make({limit: 1})})
     orderStore.listOrders.defer()
     const updating = orderList.update()
 
@@ -360,7 +360,7 @@ suite('update order list', () => {
   })
 
   test('refresh empty order list with first page', async () => {
-    const {orderList, presentation, orderStore} = setupOrderList({presentation: OrderListPresentationStub.make({limit: 2})})
+    const {orderList, presentation, orderStore} = setupOrderList({presentation: OrderListStub.make({limit: 2})})
     orderStore.listOrders.for({offset: 0, limit: 2})
       .returns(OrderPageStub.make({list: OrderRecordStub.makeMany(2), total: 5}))
 
@@ -372,7 +372,7 @@ suite('update order list', () => {
   })
 
   test('continue after refreshed orders, when loading more', async () => {
-    const {orderList, presentation, orderStore} = setupOrderList({presentation: OrderListPresentationStub.make({limit: 2})})
+    const {orderList, presentation, orderStore} = setupOrderList({presentation: OrderListStub.make({limit: 2})})
     orderStore.listOrders.for({offset: 0, limit: 2})
       .returns(OrderPageStub.make({list: OrderRecordStub.makeMany(2), total: 5}))
     orderStore.listOrders.for({offset: 2, limit: 2})
@@ -438,7 +438,7 @@ suite('update order list', () => {
 
     test('ignore aborted page, which arrives after refreshed one', async () => {
       const {orderList, presentation, orderStore, userStore} = setupOrderList({
-        presentation: OrderListPresentationStub.make({limit: 2, list: ['1', '2'].map((id) => OrderListPresentationStub.makeOrder({id}))}),
+        presentation: OrderListStub.make({limit: 2, list: ['1', '2'].map((id) => OrderListStub.makeOrder({id}))}),
       })
       orderStore.listOrders.defer()
       userStore.getUsers.defer()
@@ -457,7 +457,7 @@ suite('update order list', () => {
 
     test('ignore aborted page, which arrives before refreshed one', async () => {
       const {orderList, presentation, orderStore, userStore} = setupOrderList({
-        presentation: OrderListPresentationStub.make({limit: 2, list: ['1', '2'].map((id) => OrderListPresentationStub.makeOrder({id}))}),
+        presentation: OrderListStub.make({limit: 2, list: ['1', '2'].map((id) => OrderListStub.makeOrder({id}))}),
       })
       orderStore.listOrders.defer()
       userStore.getUsers.defer()
@@ -479,7 +479,7 @@ suite('update order list', () => {
 
     test('ignore aborted page, when refreshed while loading its users', async () => {
       const {orderList, presentation, orderStore, userStore} = setupOrderList({
-        presentation: OrderListPresentationStub.make({limit: 2, list: ['1', '2'].map((id) => OrderListPresentationStub.makeOrder({id}))}),
+        presentation: OrderListStub.make({limit: 2, list: ['1', '2'].map((id) => OrderListStub.makeOrder({id}))}),
       })
       orderStore.listOrders.defer()
       userStore.getUsers.defer()
@@ -505,7 +505,7 @@ suite('update order list', () => {
 
     test('ignore failure of aborted request', async () => {
       const {orderList, presentation, orderStore, notifier} = setupOrderList({
-        presentation: OrderListPresentationStub.make({list: OrderListPresentationStub.makeOrders(2)}),
+        presentation: OrderListStub.make({list: OrderListStub.makeOrders(2)}),
       })
       orderStore.listOrders.defer()
       const loading = orderList.update()

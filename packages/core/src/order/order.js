@@ -2,7 +2,7 @@ import {InputError} from '../errors/input-error.js'
 import {OrderRecord} from '../dependencies/order-store/order-record.js'
 import {isNonBlankString, isObject, oneOf} from '../validation/validation.js'
 
-export const OrderPresentation = {
+export const Order = {
   make: ({
     data = undefined,
     originalData = data && {...data},
@@ -14,12 +14,12 @@ export const OrderPresentation = {
     fieldErrors: {},
   }),
 
-  setLoaded: (presentation, {order, user}) => {
-    const data = {...order, user}
-    return {...presentation, data, originalData: {...data}, busy: false, hasChanges: false, fieldErrors: {}}
+  setLoaded: (order, {orderRecord, userRecord}) => {
+    const data = {...orderRecord, user: userRecord}
+    return {...order, data, originalData: {...data}, busy: false, hasChanges: false, fieldErrors: {}}
   },
 
-  setBusy: (presentation, busy) => ({...presentation, busy}),
+  setBusy: (order, busy) => ({...order, busy}),
 
   isSaving: ({data, busy}) => data !== undefined && busy,
 
@@ -29,13 +29,13 @@ export const OrderPresentation = {
 
   isEditable: ({data, busy}) => data !== undefined && !busy,
 
-  setFailed: (presentation, {message, code}) => ({...presentation, error: {message, code}, busy: false}),
+  setFailed: (order, {message, code}) => ({...order, error: {message, code}, busy: false}),
 
   toOrderRecord: ({data: {user, ...rest}}) => ({...rest, user: user.id}),
 
-  updateField: (presentation, {name, value}) => {
-    if (!OrderPresentation.isEditable(presentation)) throw new InputError('Order is not editable', {code: 'order-not-editable'})
-    const {data, fieldErrors, ...rest} = presentation
+  updateField: (order, {name, value}) => {
+    if (!Order.isEditable(order)) throw new InputError('Order is not editable', {code: 'order-not-editable'})
+    const {data, fieldErrors, ...rest} = order
     const rule = fieldRules[name]
     if (!rule) throw new InputError(`Order field "${name}" is not editable`, {code: 'field-not-editable'})
     const updatedData = {...data, [name]: value}

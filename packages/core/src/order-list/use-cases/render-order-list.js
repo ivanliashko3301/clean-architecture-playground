@@ -1,6 +1,6 @@
-import {OrderListPresentation} from '../order-list-presentation.js'
+import {OrderList} from '../order-list.js'
 
-export const RenderOrderList = ({presentation, updateOrderList}) => async ({limit} = {}) => {
-  presentation.update(() => OrderListPresentation.make({limit}))
+export const RenderOrderList = ({orderList, updateOrderList}) => async ({limit} = {}) => {
+  orderList.update(() => OrderList.make({limit}))
   await updateOrderList({refresh: true})
 }

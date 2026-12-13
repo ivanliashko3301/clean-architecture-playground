@@ -1,9 +1,9 @@
 import {InputError} from '../errors/input-error.js'
-import {OrderListPresentation, makeOrderNotInListError} from './order-list-presentation.js'
+import {OrderList, makeOrderNotInListError} from './order-list.js'
 
-export const assertOrderAvailable = (presentation, id) => {
-  if (!presentation.get(OrderListPresentation.hasOrder, id))
+export const assertOrderAvailable = (orderList, id) => {
+  if (!orderList.get(OrderList.hasOrder, id))
     throw makeOrderNotInListError(id)
-  if (presentation.get(OrderListPresentation.isOrderUpdating, id))
+  if (orderList.get(OrderList.isOrderUpdating, id))
     throw new InputError(`Order "${id}" is being updated`, {code: 'order-is-updating'})
 }

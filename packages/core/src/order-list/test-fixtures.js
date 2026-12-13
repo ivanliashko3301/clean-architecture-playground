@@ -3,7 +3,7 @@ import {UserStoreMock} from '../dependencies/user-store/test-fixtures.js'
 import {NavigatorMock} from '../dependencies/navigator/test-fixtures.js'
 import {NotifierMock} from '../dependencies/notifier/test-fixtures.js'
 import {OrderListFacade} from './order-list-facade.js'
-import {OrderListPresentation} from './order-list-presentation.js'
+import {OrderList} from './order-list.js'
 
 export const setupOrderList = ({presentation: initialPresentation} = {}) => {
   const orderStore = new OrderStoreMock()
@@ -21,7 +21,7 @@ export const setupOrderList = ({presentation: initialPresentation} = {}) => {
   }
 }
 
-export const OrderListPresentationStub = {
+export const OrderListStub = {
   make: ({
     limit,
     list = [],
@@ -29,7 +29,7 @@ export const OrderListPresentationStub = {
     total = list.length,
     loading = false,
     error = undefined,
-  } = {}) => ({...OrderListPresentation.make({limit}), list, offset, total, loading, error}),
+  } = {}) => ({...OrderList.make({limit}), list, offset, total, loading, error}),
 
   makeOrder: ({
     id = 'orderId',
@@ -41,5 +41,5 @@ export const OrderListPresentationStub = {
     updating = false,
   } = {}) => ({id, createdDate, user, sum, paymentStatus, fulfillmentStatus, updating}),
 
-  makeOrders: (count) => Array(count).fill(undefined).map(() => OrderListPresentationStub.makeOrder()),
+  makeOrders: (count) => Array(count).fill(undefined).map(() => OrderListStub.makeOrder()),
 }

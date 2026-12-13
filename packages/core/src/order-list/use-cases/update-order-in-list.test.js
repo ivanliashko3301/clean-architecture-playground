@@ -1,13 +1,13 @@
 import {assert} from 'chai'
 import {assertCoreErrorAsync} from '../../errors/test-fixtures.js'
 import {InputError} from '../../errors/input-error.js'
-import {OrderListPresentationStub, setupOrderList} from '../test-fixtures.js'
+import {OrderListStub, setupOrderList} from '../test-fixtures.js'
 
 suite('update order in list', () => {
   test('update order data', async () => {
     const {orderList, presentation} = setupOrderList({
-      presentation: OrderListPresentationStub.make({list: [
-        OrderListPresentationStub.makeOrder({id: 'id', paymentStatus: 'unpaid', fulfillmentStatus: 'pending'}),
+      presentation: OrderListStub.make({list: [
+        OrderListStub.makeOrder({id: 'id', paymentStatus: 'unpaid', fulfillmentStatus: 'pending'}),
       ]}),
     })
 
@@ -29,10 +29,10 @@ suite('update order in list', () => {
 
   test('update order by id', async () => {
     const {orderList, presentation} = setupOrderList({
-      presentation: OrderListPresentationStub.make({list: [
-        OrderListPresentationStub.makeOrder({id: 'notUpdatingId', paymentStatus: 'unpaid'}),
-        OrderListPresentationStub.makeOrder({id: 'id', paymentStatus: 'unpaid'}),
-        OrderListPresentationStub.makeOrder({id: 'anotherId', paymentStatus: 'unpaid'}),
+      presentation: OrderListStub.make({list: [
+        OrderListStub.makeOrder({id: 'notUpdatingId', paymentStatus: 'unpaid'}),
+        OrderListStub.makeOrder({id: 'id', paymentStatus: 'unpaid'}),
+        OrderListStub.makeOrder({id: 'anotherId', paymentStatus: 'unpaid'}),
       ]}),
     })
 
@@ -47,8 +47,8 @@ suite('update order in list', () => {
 
   test('reject updating order, which is being updated', async () => {
     const {orderList, presentation} = setupOrderList({
-      presentation: OrderListPresentationStub.make({list: [
-        OrderListPresentationStub.makeOrder({id: 'id', paymentStatus: 'unpaid', updating: true}),
+      presentation: OrderListStub.make({list: [
+        OrderListStub.makeOrder({id: 'id', paymentStatus: 'unpaid', updating: true}),
       ]}),
     })
     const initialPresentation = presentation.get()
@@ -63,7 +63,7 @@ suite('update order in list', () => {
 
   test('reject updating order, which is not in the list', async () => {
     const {orderList} = setupOrderList({
-      presentation: OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: 'id'})]}),
+      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: 'id'})]}),
     })
 
     await assertCoreErrorAsync(() => orderList.updateOrder('unknownId', {paymentStatus: 'paid'}), {
@@ -76,7 +76,7 @@ suite('update order in list', () => {
   ;[undefined, null, 'paid'].forEach((updates) => {
     test(`reject updates, which are not an object: ${JSON.stringify(updates)}`, async () => {
       const {orderList} = setupOrderList({
-        presentation: OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: 'id'})]}),
+        presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: 'id'})]}),
       })
 
       await assertCoreErrorAsync(() => orderList.updateOrder('id', updates), {
@@ -89,7 +89,7 @@ suite('update order in list', () => {
 
   test('reject not updatable fields', async () => {
     const {orderList, presentation} = setupOrderList({
-      presentation: OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: 'id'})]}),
+      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: 'id'})]}),
     })
     const initialPresentation = presentation.get()
 
@@ -106,7 +106,7 @@ suite('update order in list', () => {
 
   test('reject invalid field values', async () => {
     const {orderList, presentation} = setupOrderList({
-      presentation: OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: 'id'})]}),
+      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: 'id'})]}),
     })
     const initialPresentation = presentation.get()
 

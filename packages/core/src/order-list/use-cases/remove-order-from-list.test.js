@@ -1,13 +1,13 @@
 import {assert} from 'chai'
 import {assertCoreErrorAsync} from '../../errors/test-fixtures.js'
 import {InputError} from '../../errors/input-error.js'
-import {OrderListPresentationStub, setupOrderList} from '../test-fixtures.js'
+import {OrderListStub, setupOrderList} from '../test-fixtures.js'
 import {OrderStoreError} from '../../dependencies/order-store/order-store.js'
 
 suite('Remove order from list', () => {
   test('ask for removal confirmation', async () => {
     const {orderList, notifier} = setupOrderList({
-      presentation: OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: '1'})]}),
+      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: '1'})]}),
     })
 
     await orderList.removeOrder('1')
@@ -17,9 +17,9 @@ suite('Remove order from list', () => {
 
   test('mark order as updating', async () => {
     const {orderList, presentation, notifier, orderStore} = setupOrderList({
-      presentation: OrderListPresentationStub.make({list: [
-        OrderListPresentationStub.makeOrder({id: '1', updating: false}),
-        OrderListPresentationStub.makeOrder({id: '2', updating: false}),
+      presentation: OrderListStub.make({list: [
+        OrderListStub.makeOrder({id: '1', updating: false}),
+        OrderListStub.makeOrder({id: '2', updating: false}),
       ]}),
     })
     notifier.confirm.defer()
@@ -38,10 +38,10 @@ suite('Remove order from list', () => {
   })
 
   test('remove order, when confirmed', async () => {
-    const order1 = OrderListPresentationStub.makeOrder({id: '1'})
-    const order2 = OrderListPresentationStub.makeOrder({id: '2'})
+    const order1 = OrderListStub.makeOrder({id: '1'})
+    const order2 = OrderListStub.makeOrder({id: '2'})
     const {orderList, presentation, orderStore, notifier} = setupOrderList({
-      presentation: OrderListPresentationStub.make({offset: 2, total: 3, list: [order1, order2]}),
+      presentation: OrderListStub.make({offset: 2, total: 3, list: [order1, order2]}),
     })
     notifier.confirm.returns(true)
 
@@ -65,9 +65,9 @@ suite('Remove order from list', () => {
   })
 
   test('do not remove order, when not confirmed', async () => {
-    const order = OrderListPresentationStub.makeOrder({id: '1'})
+    const order = OrderListStub.makeOrder({id: '1'})
     const {orderList, presentation, orderStore, notifier} = setupOrderList({
-      presentation: OrderListPresentationStub.make({offset: 1, total: 2, list: [order]}),
+      presentation: OrderListStub.make({offset: 1, total: 2, list: [order]}),
     })
     notifier.confirm.returns(false)
 
@@ -82,9 +82,9 @@ suite('Remove order from list', () => {
   })
 
   test('do not remove order, when data store operation failed', async () => {
-    const order = OrderListPresentationStub.makeOrder({id: '1', updating: false})
+    const order = OrderListStub.makeOrder({id: '1', updating: false})
     const {orderList, presentation, orderStore, notifier} = setupOrderList({
-      presentation: OrderListPresentationStub.make({offset: 1, list: [order]}),
+      presentation: OrderListStub.make({offset: 1, list: [order]}),
     })
     notifier.confirm.returns(true)
     orderStore.removeOrder.fails(new OrderStoreError('Oj vej', {code: '001'}))
@@ -98,9 +98,9 @@ suite('Remove order from list', () => {
   })
 
   test('show notification, when data store operation failed', async () => {
-    const order = OrderListPresentationStub.makeOrder({id: '1', updating: false})
+    const order = OrderListStub.makeOrder({id: '1', updating: false})
     const {orderList, orderStore, notifier} = setupOrderList({
-      presentation: OrderListPresentationStub.make({offset: 1, list: [order]}),
+      presentation: OrderListStub.make({offset: 1, list: [order]}),
     })
     notifier.confirm.returns(true)
 
@@ -115,7 +115,7 @@ suite('Remove order from list', () => {
 
   test('reject removing order, which is not in the list', async () => {
     const {orderList, presentation, notifier, orderStore} = setupOrderList({
-      presentation: OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: '1'})], offset: 1, total: 1}),
+      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: '1'})], offset: 1, total: 1}),
     })
     const initialPresentation = presentation.get()
 
@@ -131,7 +131,7 @@ suite('Remove order from list', () => {
 
   test('reject removing order, which is being removed', async () => {
     const {orderList, notifier, orderStore} = setupOrderList({
-      presentation: OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: '1'})], offset: 1, total: 1}),
+      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: '1'})], offset: 1, total: 1}),
     })
     notifier.confirm.defer()
     orderStore.removeOrder.defer()
@@ -150,7 +150,7 @@ suite('Remove order from list', () => {
 
   suite('when order list is rendered again during removal', () => {
     const setupRerendered = () => setupOrderList({
-      presentation: OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: '1'})]}),
+      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: '1'})]}),
     })
 
     test('do not remove order, which is no longer listed after confirmation', async () => {

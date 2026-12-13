@@ -115,7 +115,7 @@ export type EditableOrderField = 'paymentStatus' | 'fulfillmentStatus' | 'shippi
 
 export type OrderData = Omit<OrderRecord, 'user'> & {user: UserRecord}
 
-export type OrderPresentation = {
+export type Order = {
   data: OrderData | undefined
   originalData: OrderData | undefined
   busy: boolean
@@ -124,17 +124,17 @@ export type OrderPresentation = {
   fieldErrors: Partial<Record<EditableOrderField, Required<Failure>>>
 }
 
-export declare const OrderPresentation: {
-  make(options?: {data?: OrderData, originalData?: OrderData, busy?: boolean, error?: Failure}): OrderPresentation
-  setLoaded(presentation: OrderPresentation, loaded: {order: OrderRecord, user: UserRecord}): OrderPresentation
-  setBusy(presentation: OrderPresentation, busy: boolean): OrderPresentation
-  setFailed(presentation: OrderPresentation, failure: Failure): OrderPresentation
-  updateField(presentation: OrderPresentation, field: {name: EditableOrderField, value: string}): OrderPresentation
-  toOrderRecord(presentation: OrderPresentation): OrderRecord
-  isSaving(presentation: OrderPresentation): boolean
-  isEditable(presentation: OrderPresentation): boolean
-  hasChanges(presentation: OrderPresentation): boolean
-  hasFieldErrors(presentation: OrderPresentation): boolean
+export declare const Order: {
+  make(options?: {data?: OrderData, originalData?: OrderData, busy?: boolean, error?: Failure}): Order
+  setLoaded(order: Order, loaded: {orderRecord: OrderRecord, userRecord: UserRecord}): Order
+  setBusy(order: Order, busy: boolean): Order
+  setFailed(order: Order, failure: Failure): Order
+  updateField(order: Order, field: {name: EditableOrderField, value: string}): Order
+  toOrderRecord(order: Order): OrderRecord
+  isSaving(order: Order): boolean
+  isEditable(order: Order): boolean
+  hasChanges(order: Order): boolean
+  hasFieldErrors(order: Order): boolean
 }
 
 export type OrderListItem = {
@@ -149,7 +149,7 @@ export type OrderListItem = {
 
 export type OrderListItemUpdates = Partial<Pick<OrderListItem, 'paymentStatus' | 'fulfillmentStatus'>>
 
-export type OrderListPresentation = {
+export type OrderList = {
   list: OrderListItem[]
   offset: number
   limit: number
@@ -158,30 +158,30 @@ export type OrderListPresentation = {
   error: Failure | undefined
 }
 
-export declare const OrderListPresentation: {
-  make(options?: {limit?: number}): OrderListPresentation
-  getNextPageQuery(orderList: OrderListPresentation): OrderQuery
-  getRefreshQuery(orderList: OrderListPresentation): OrderQuery
-  setLoading(orderList: OrderListPresentation, loading: boolean): OrderListPresentation
-  setError(orderList: OrderListPresentation, failure: Failure): OrderListPresentation
-  appendPage(orderList: OrderListPresentation, loaded: {page: OrderPage, users: UserRecord[]}): OrderListPresentation
-  refresh(orderList: OrderListPresentation, loaded: {page: OrderPage, users: UserRecord[]}): OrderListPresentation
-  setOrderUpdating(orderList: OrderListPresentation, order: {id: string, updating: boolean}): OrderListPresentation
-  updateOrder(orderList: OrderListPresentation, order: {id: string, updates: OrderListItemUpdates}): OrderListPresentation
-  removeOrder(orderList: OrderListPresentation, id: string): OrderListPresentation
-  hasOrders(orderList: OrderListPresentation): boolean
-  hasOrder(orderList: OrderListPresentation, id: string): boolean
-  isOrderUpdating(orderList: OrderListPresentation, id: string): boolean
-  isLoading(orderList: OrderListPresentation): boolean
-  isLoadingFirstPage(orderList: OrderListPresentation): boolean
-  isEmpty(orderList: OrderListPresentation): boolean
-  hasMore(orderList: OrderListPresentation): boolean
+export declare const OrderList: {
+  make(options?: {limit?: number}): OrderList
+  getNextPageQuery(orderList: OrderList): OrderQuery
+  getRefreshQuery(orderList: OrderList): OrderQuery
+  setLoading(orderList: OrderList, loading: boolean): OrderList
+  setError(orderList: OrderList, failure: Failure): OrderList
+  appendPage(orderList: OrderList, loaded: {page: OrderPage, users: UserRecord[]}): OrderList
+  refresh(orderList: OrderList, loaded: {page: OrderPage, users: UserRecord[]}): OrderList
+  setOrderUpdating(orderList: OrderList, order: {id: string, updating: boolean}): OrderList
+  updateOrder(orderList: OrderList, order: {id: string, updates: OrderListItemUpdates}): OrderList
+  removeOrder(orderList: OrderList, id: string): OrderList
+  hasOrders(orderList: OrderList): boolean
+  hasOrder(orderList: OrderList, id: string): boolean
+  isOrderUpdating(orderList: OrderList, id: string): boolean
+  isLoading(orderList: OrderList): boolean
+  isLoadingFirstPage(orderList: OrderList): boolean
+  isEmpty(orderList: OrderList): boolean
+  hasMore(orderList: OrderList): boolean
 }
 
 // Facades
 
 export declare function OrderFacade(dependencies: Dependencies): {
-  presentation: PresentationAtom<OrderPresentation>
+  presentation: PresentationAtom<Order>
   render(id: string): Promise<void>
   close(): Promise<void>
   changeField(name: EditableOrderField, value: string): void
@@ -189,7 +189,7 @@ export declare function OrderFacade(dependencies: Dependencies): {
 }
 
 export declare function OrderListFacade(dependencies: Dependencies): {
-  presentation: PresentationAtom<OrderListPresentation>
+  presentation: PresentationAtom<OrderList>
   render(options?: {limit?: number}): Promise<void>
   update(options?: {refresh?: boolean}): Promise<void>
   openOrder(id: string): Promise<void>

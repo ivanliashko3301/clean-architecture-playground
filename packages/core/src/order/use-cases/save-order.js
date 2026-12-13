@@ -1,17 +1,17 @@
 import {InputError} from '../../errors/input-error.js'
-import {OrderPresentation} from '../order-presentation.js'
+import {Order} from '../order.js'
 
-export const SaveOrder = ({presentation, orderStore, navigator, notifier}) => async () => {
-  if (!presentation.get(OrderPresentation.isEditable))
+export const SaveOrder = ({order, orderStore, navigator, notifier}) => async () => {
+  if (!order.get(Order.isEditable))
     throw new InputError('Order is not editable', {code: 'order-not-editable'})
-  if (presentation.get(OrderPresentation.hasFieldErrors))
+  if (order.get(Order.hasFieldErrors))
     throw new InputError('Order with field errors cannot be saved', {code: 'order-has-field-errors'})
-  presentation.update(OrderPresentation.setBusy, true)
+  order.update(Order.setBusy, true)
   try {
-    await orderStore.saveOrder(presentation.get(OrderPresentation.toOrderRecord))
+    await orderStore.saveOrder(order.get(Order.toOrderRecord))
     await navigator.close()
   } catch (error) {
-    presentation.update(OrderPresentation.setBusy, false)
+    order.update(Order.setBusy, false)
     await notifier.showNotification({type: 'error', message: error.message})
   }
 }

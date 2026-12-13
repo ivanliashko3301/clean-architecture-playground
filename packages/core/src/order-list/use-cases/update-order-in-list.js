@@ -1,7 +1,7 @@
-import {OrderListPresentation} from '../order-list-presentation.js'
+import {OrderList} from '../order-list.js'
 import {assertOrderAvailable} from '../assert-order-available.js'
 
-export const UpdateOrderInList = ({presentation}) => async (id, updates) => {
-  assertOrderAvailable(presentation, id)
-  presentation.update(OrderListPresentation.updateOrder, {id, updates})
+export const UpdateOrderInList = ({orderList}) => async (id, updates) => {
+  assertOrderAvailable(orderList, id)
+  orderList.update(OrderList.updateOrder, {id, updates})
 }

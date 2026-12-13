@@ -3,7 +3,7 @@ import {assertCoreErrorAsync} from '../../errors/test-fixtures.js'
 import {InputError} from '../../errors/input-error.js'
 import {setupOrderList} from '../test-fixtures.js'
 import {OrderRecordStub, OrderPageStub} from '../../dependencies/order-store/test-fixtures.js'
-import {OrderListPresentationStub} from '../test-fixtures.js'
+import {OrderListStub} from '../test-fixtures.js'
 
 suite('Render order list', () => {
   test('present empty order list before rendering', () => {
@@ -70,7 +70,7 @@ suite('Render order list', () => {
 
   test('present only rendered orders, when rendered during loading more', async () => {
     const {orderList, presentation, orderStore, userStore} = setupOrderList({
-      presentation: OrderListPresentationStub.make({list: OrderListPresentationStub.makeOrders(5)}),
+      presentation: OrderListStub.make({list: OrderListStub.makeOrders(5)}),
     })
     orderStore.listOrders.defer()
     userStore.getUsers.defer()

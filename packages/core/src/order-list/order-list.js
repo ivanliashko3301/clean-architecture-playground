@@ -3,7 +3,7 @@ import {OrderRecord} from '../dependencies/order-store/order-record.js'
 import {OrderPage} from '../dependencies/order-store/order-page.js'
 import {findInvalidFields, isObject, isPositiveInteger, oneOf, pickFields} from '../validation/validation.js'
 
-export const OrderListPresentation = {
+export const OrderList = {
   make: ({limit = defaultLimit} = {}) => {
     if (!isPositiveInteger(limit)) throw new InputError('Limit must be a positive integer', {code: 'invalid-limit'})
     return {loading: false, error: undefined, list: [], offset: 0, limit, total: 0}
@@ -37,7 +37,7 @@ export const OrderListPresentation = {
   },
 
   setOrderUpdating: (orderList, {id, updating}) => {
-    if (!OrderListPresentation.hasOrder(orderList, id)) throw makeOrderNotInListError(id)
+    if (!OrderList.hasOrder(orderList, id)) throw makeOrderNotInListError(id)
     return {
       ...orderList,
       list: orderList.list.map((order) => order.id === id ? {...order, updating} : order),
@@ -45,7 +45,7 @@ export const OrderListPresentation = {
   },
 
   updateOrder: (orderList, {id, updates}) => {
-    if (!OrderListPresentation.hasOrder(orderList, id)) throw makeOrderNotInListError(id)
+    if (!OrderList.hasOrder(orderList, id)) throw makeOrderNotInListError(id)
     if (!isObject(updates)) throw new InputError('Order updates must be an object', {code: 'invalid-updates'})
 
     const notUpdatableFields = Object.keys(updates).filter((name) => !updatableFields[name])
@@ -67,7 +67,7 @@ export const OrderListPresentation = {
   },
 
   removeOrder: (orderList, id) => {
-    if (!OrderListPresentation.hasOrder(orderList, id)) throw makeOrderNotInListError(id)
+    if (!OrderList.hasOrder(orderList, id)) throw makeOrderNotInListError(id)
     return {
       ...orderList,
       list: orderList.list.filter((order) => order.id !== id),

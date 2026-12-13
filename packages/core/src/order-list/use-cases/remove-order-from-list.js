@@ -1,17 +1,17 @@
-import {OrderListPresentation} from '../order-list-presentation.js'
+import {OrderList} from '../order-list.js'
 import {assertOrderAvailable} from '../assert-order-available.js'
 
-export const RemoveOrderFromList = ({presentation, orderStore, notifier}) => async (id) => {
-  assertOrderAvailable(presentation, id)
-  const isStillListed = () => presentation.get(OrderListPresentation.hasOrder, id)
+export const RemoveOrderFromList = ({orderList, orderStore, notifier}) => async (id) => {
+  assertOrderAvailable(orderList, id)
+  const isStillListed = () => orderList.get(OrderList.hasOrder, id)
   try {
     const confirmed = await notifier.confirm('Are you sure you want to remove this order?', {type: 'danger'})
     if (!confirmed || !isStillListed()) return
-    presentation.update(OrderListPresentation.setOrderUpdating, {id, updating: true})
+    orderList.update(OrderList.setOrderUpdating, {id, updating: true})
     await orderStore.removeOrder(id)
-    if (isStillListed()) presentation.update(OrderListPresentation.removeOrder, id)
+    if (isStillListed()) orderList.update(OrderList.removeOrder, id)
   } catch ({message}) {
-    if (isStillListed()) presentation.update(OrderListPresentation.setOrderUpdating, {id, updating: false})
+    if (isStillListed()) orderList.update(OrderList.setOrderUpdating, {id, updating: false})
     notifier.showNotification({type: 'error', message})
   }
 }

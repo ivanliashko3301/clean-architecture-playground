@@ -1,15 +1,15 @@
 import {assert} from 'chai'
 import {InputError} from '../errors/input-error.js'
 import {assertCoreError} from '../errors/test-fixtures.js'
-import {OrderListPresentation} from './order-list-presentation.js'
-import {OrderListPresentationStub} from './test-fixtures.js'
+import {OrderList} from './order-list.js'
+import {OrderListStub} from './test-fixtures.js'
 import {OrderPageStub, OrderRecordStub} from '../dependencies/order-store/test-fixtures.js'
 import {UserRecordStub} from '../dependencies/user-store/test-fixtures.js'
 
-suite('order list presentation', () => {
+suite('order list', () => {
   suite('make', () => {
     test('make empty order list with default limit', () => {
-      assert.deepEqual(OrderListPresentation.make(), {
+      assert.deepEqual(OrderList.make(), {
         loading: false,
         error: undefined,
         list: [],
@@ -20,12 +20,12 @@ suite('order list presentation', () => {
     })
 
     test('use requested limit', () => {
-      assert.equal(OrderListPresentation.make({limit: 20}).limit, 20)
+      assert.equal(OrderList.make({limit: 20}).limit, 20)
     })
 
     ;[0, -1, 1.5, '5', null].forEach((limit) => {
       test(`reject invalid limit: ${JSON.stringify(limit)}`, () => {
-        assertCoreError(() => OrderListPresentation.make({limit}), {
+        assertCoreError(() => OrderList.make({limit}), {
           type: InputError,
           message: 'Limit must be a positive integer',
           code: 'invalid-limit',
@@ -36,52 +36,52 @@ suite('order list presentation', () => {
 
   suite('get next page query', () => {
     test('read page after loaded orders', () => {
-      const orderList = OrderListPresentationStub.make({limit: 2, list: OrderListPresentationStub.makeOrders(4)})
-      assert.deepEqual(OrderListPresentation.getNextPageQuery(orderList), {offset: 4, limit: 2})
+      const orderList = OrderListStub.make({limit: 2, list: OrderListStub.makeOrders(4)})
+      assert.deepEqual(OrderList.getNextPageQuery(orderList), {offset: 4, limit: 2})
     })
 
     test('read first page of empty list', () => {
-      assert.deepEqual(OrderListPresentation.getNextPageQuery(OrderListPresentation.make()), {offset: 0, limit: 5})
+      assert.deepEqual(OrderList.getNextPageQuery(OrderList.make()), {offset: 0, limit: 5})
     })
 
     test('read from offset, not from loaded order count', () => {
-      const orderList = OrderListPresentationStub.make({limit: 2, offset: 4, list: OrderListPresentationStub.makeOrders(6)})
-      assert.deepEqual(OrderListPresentation.getNextPageQuery(orderList), {offset: 4, limit: 2})
+      const orderList = OrderListStub.make({limit: 2, offset: 4, list: OrderListStub.makeOrders(6)})
+      assert.deepEqual(OrderList.getNextPageQuery(orderList), {offset: 4, limit: 2})
     })
   })
 
   suite('get refresh query', () => {
     test('read all loaded orders', () => {
-      const orderList = OrderListPresentationStub.make({limit: 2, list: OrderListPresentationStub.makeOrders(4)})
-      assert.deepEqual(OrderListPresentation.getRefreshQuery(orderList), {offset: 0, limit: 4})
+      const orderList = OrderListStub.make({limit: 2, list: OrderListStub.makeOrders(4)})
+      assert.deepEqual(OrderList.getRefreshQuery(orderList), {offset: 0, limit: 4})
     })
 
     test('read at least one page', () => {
-      const orderList = OrderListPresentationStub.make({limit: 2, list: OrderListPresentationStub.makeOrders(1)})
-      assert.deepEqual(OrderListPresentation.getRefreshQuery(orderList), {offset: 0, limit: 2})
+      const orderList = OrderListStub.make({limit: 2, list: OrderListStub.makeOrders(1)})
+      assert.deepEqual(OrderList.getRefreshQuery(orderList), {offset: 0, limit: 2})
     })
 
     test('read first page of empty list', () => {
-      assert.deepEqual(OrderListPresentation.getRefreshQuery(OrderListPresentation.make()), {offset: 0, limit: 5})
+      assert.deepEqual(OrderList.getRefreshQuery(OrderList.make()), {offset: 0, limit: 5})
     })
   })
 
   suite('set loading', () => {
     test('set loading state', () => {
-      assert.isTrue(OrderListPresentation.setLoading(OrderListPresentation.make(), true).loading)
-      assert.isFalse(OrderListPresentation.setLoading(OrderListPresentationStub.make({loading: true}), false).loading)
+      assert.isTrue(OrderList.setLoading(OrderList.make(), true).loading)
+      assert.isFalse(OrderList.setLoading(OrderListStub.make({loading: true}), false).loading)
     })
 
     test('clear error', () => {
-      const failed = OrderListPresentationStub.make({error: {message: 'Oj vej', code: 'code'}})
-      assert.isUndefined(OrderListPresentation.setLoading(failed, true).error)
+      const failed = OrderListStub.make({error: {message: 'Oj vej', code: 'code'}})
+      assert.isUndefined(OrderList.setLoading(failed, true).error)
     })
   })
 
   suite('set error', () => {
     test('present error of empty list and stop loading', () => {
-      const orderList = OrderListPresentation.setError(
-        OrderListPresentationStub.make({loading: true}),
+      const orderList = OrderList.setError(
+        OrderListStub.make({loading: true}),
         {message: 'Oj vej', code: 'code', stack: 'stack'},
       )
       assert.deepEqual(orderList.error, {message: 'Oj vej', code: 'code'})
@@ -89,8 +89,8 @@ suite('order list presentation', () => {
     })
 
     test('do not present error over loaded orders', () => {
-      const orderList = OrderListPresentation.setError(
-        OrderListPresentationStub.make({loading: true, list: OrderListPresentationStub.makeOrders(1)}),
+      const orderList = OrderList.setError(
+        OrderListStub.make({loading: true, list: OrderListStub.makeOrders(1)}),
         {message: 'Oj vej', code: 'code'},
       )
       assert.isUndefined(orderList.error)
@@ -101,7 +101,7 @@ suite('order list presentation', () => {
   suite('append page', () => {
     test('present page orders with their user names', () => {
       const order = OrderRecordStub.make({id: '1', user: 'userId'})
-      const orderList = OrderListPresentation.appendPage(OrderListPresentation.make(), {
+      const orderList = OrderList.appendPage(OrderList.make(), {
         page: OrderPageStub.make({list: [order]}),
         users: [UserRecordStub.make({id: 'anotherUserId', name: 'Another'}), UserRecordStub.make({id: 'userId', name: 'Name'})],
       })
@@ -117,7 +117,7 @@ suite('order list presentation', () => {
     })
 
     test('present no user name, when user is missing', () => {
-      const orderList = OrderListPresentation.appendPage(OrderListPresentation.make(), {
+      const orderList = OrderList.appendPage(OrderList.make(), {
         page: OrderPageStub.make({list: [OrderRecordStub.make({user: 'userId'})]}),
         users: [],
       })
@@ -125,8 +125,8 @@ suite('order list presentation', () => {
     })
 
     test('append page orders and move offset', () => {
-      const first = OrderListPresentationStub.makeOrder({id: '1'})
-      const orderList = OrderListPresentation.appendPage(OrderListPresentationStub.make({list: [first], total: 5}), {
+      const first = OrderListStub.makeOrder({id: '1'})
+      const orderList = OrderList.appendPage(OrderListStub.make({list: [first], total: 5}), {
         page: OrderPageStub.make({list: [OrderRecordStub.make({id: '2'})], total: 6}),
         users: [],
       })
@@ -135,7 +135,7 @@ suite('order list presentation', () => {
     })
 
     test('stop loading', () => {
-      const orderList = OrderListPresentation.appendPage(OrderListPresentationStub.make({loading: true}), {
+      const orderList = OrderList.appendPage(OrderListStub.make({loading: true}), {
         page: OrderPageStub.make(),
         users: [],
       })
@@ -145,8 +145,8 @@ suite('order list presentation', () => {
 
   suite('refresh', () => {
     test('replace orders with page orders and reset offset', () => {
-      const orderList = OrderListPresentation.refresh(
-        OrderListPresentationStub.make({list: ['1', '2'].map((id) => OrderListPresentationStub.makeOrder({id})), total: 5}),
+      const orderList = OrderList.refresh(
+        OrderListStub.make({list: ['1', '2'].map((id) => OrderListStub.makeOrder({id})), total: 5}),
         {page: OrderPageStub.make({list: [OrderRecordStub.make({id: '3'})], total: 4}), users: []},
       )
       assert.deepEqual(orderList.list.map(({id}) => id), ['3'])
@@ -154,7 +154,7 @@ suite('order list presentation', () => {
     })
 
     test('present page orders with their user names', () => {
-      const orderList = OrderListPresentation.refresh(OrderListPresentationStub.make({list: OrderListPresentationStub.makeOrders(1)}), {
+      const orderList = OrderList.refresh(OrderListStub.make({list: OrderListStub.makeOrders(1)}), {
         page: OrderPageStub.make({list: [OrderRecordStub.make({user: 'userId'})]}),
         users: [UserRecordStub.make({id: 'userId', name: 'Name'})],
       })
@@ -162,7 +162,7 @@ suite('order list presentation', () => {
     })
 
     test('stop loading', () => {
-      const orderList = OrderListPresentation.refresh(OrderListPresentationStub.make({loading: true}), {
+      const orderList = OrderList.refresh(OrderListStub.make({loading: true}), {
         page: OrderPageStub.make(),
         users: [],
       })
@@ -172,24 +172,24 @@ suite('order list presentation', () => {
 
   suite('set order updating', () => {
     test('mark only the order as updating', () => {
-      const orderList = OrderListPresentation.setOrderUpdating(
-        OrderListPresentationStub.make({list: ['1', '2'].map((id) => OrderListPresentationStub.makeOrder({id}))}),
+      const orderList = OrderList.setOrderUpdating(
+        OrderListStub.make({list: ['1', '2'].map((id) => OrderListStub.makeOrder({id}))}),
         {id: '1', updating: true},
       )
       assert.deepEqual(orderList.list.map(({updating}) => updating), [true, false])
     })
 
     test('unmark order as updating', () => {
-      const orderList = OrderListPresentation.setOrderUpdating(
-        OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: '1', updating: true})]}),
+      const orderList = OrderList.setOrderUpdating(
+        OrderListStub.make({list: [OrderListStub.makeOrder({id: '1', updating: true})]}),
         {id: '1', updating: false},
       )
       assert.isFalse(orderList.list[0].updating)
     })
 
     test('reject order, which is not in the list', () => {
-      const orderList = OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: '1'})]})
-      assertCoreError(() => OrderListPresentation.setOrderUpdating(orderList, {id: '2', updating: true}), {
+      const orderList = OrderListStub.make({list: [OrderListStub.makeOrder({id: '1'})]})
+      assertCoreError(() => OrderList.setOrderUpdating(orderList, {id: '2', updating: true}), {
         type: InputError,
         message: 'Order "2" is not in the list',
         code: 'order-not-in-list',
@@ -198,13 +198,13 @@ suite('order list presentation', () => {
   })
 
   suite('update order', () => {
-    const makeOrderList = () => OrderListPresentationStub.make({list: [
-      OrderListPresentationStub.makeOrder({id: '1', paymentStatus: 'unpaid', fulfillmentStatus: 'pending'}),
-      OrderListPresentationStub.makeOrder({id: '2', paymentStatus: 'unpaid', fulfillmentStatus: 'pending'}),
+    const makeOrderList = () => OrderListStub.make({list: [
+      OrderListStub.makeOrder({id: '1', paymentStatus: 'unpaid', fulfillmentStatus: 'pending'}),
+      OrderListStub.makeOrder({id: '2', paymentStatus: 'unpaid', fulfillmentStatus: 'pending'}),
     ]})
 
     test('update only the order', () => {
-      const orderList = OrderListPresentation.updateOrder(makeOrderList(), {
+      const orderList = OrderList.updateOrder(makeOrderList(), {
         id: '1',
         updates: {paymentStatus: 'paid', fulfillmentStatus: 'fulfilled'},
       })
@@ -213,7 +213,7 @@ suite('order list presentation', () => {
     })
 
     test('reject order, which is not in the list', () => {
-      assertCoreError(() => OrderListPresentation.updateOrder(makeOrderList(), {id: '3', updates: {}}), {
+      assertCoreError(() => OrderList.updateOrder(makeOrderList(), {id: '3', updates: {}}), {
         type: InputError,
         message: 'Order "3" is not in the list',
         code: 'order-not-in-list',
@@ -222,7 +222,7 @@ suite('order list presentation', () => {
 
     ;[undefined, null, 'paid', ['paid']].forEach((updates) => {
       test(`reject updates, which are not an object: ${JSON.stringify(updates)}`, () => {
-        assertCoreError(() => OrderListPresentation.updateOrder(makeOrderList(), {id: '1', updates}), {
+        assertCoreError(() => OrderList.updateOrder(makeOrderList(), {id: '1', updates}), {
           type: InputError,
           message: 'Order updates must be an object',
           code: 'invalid-updates',
@@ -231,7 +231,7 @@ suite('order list presentation', () => {
     })
 
     test('reject not updatable fields', () => {
-      assertCoreError(() => OrderListPresentation.updateOrder(makeOrderList(), {
+      assertCoreError(() => OrderList.updateOrder(makeOrderList(), {
         id: '1',
         updates: {paymentStatus: 'paid', id: '3', sum: 10},
       }), {
@@ -242,7 +242,7 @@ suite('order list presentation', () => {
     })
 
     test('reject invalid field values', () => {
-      assertCoreError(() => OrderListPresentation.updateOrder(makeOrderList(), {
+      assertCoreError(() => OrderList.updateOrder(makeOrderList(), {
         id: '1',
         updates: {paymentStatus: 'refunded', fulfillmentStatus: 'shipped'},
       }), {
@@ -255,17 +255,17 @@ suite('order list presentation', () => {
 
   suite('remove order', () => {
     test('remove order and shrink offset and total', () => {
-      const [first, second] = ['1', '2'].map((id) => OrderListPresentationStub.makeOrder({id}))
-      const orderList = OrderListPresentation.removeOrder(
-        OrderListPresentationStub.make({list: [first, second], total: 5}),
+      const [first, second] = ['1', '2'].map((id) => OrderListStub.makeOrder({id}))
+      const orderList = OrderList.removeOrder(
+        OrderListStub.make({list: [first, second], total: 5}),
         '1',
       )
       assert.deepInclude(orderList, {list: [second], offset: 1, total: 4})
     })
 
     test('reject order, which is not in the list', () => {
-      const orderList = OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: '1'})]})
-      assertCoreError(() => OrderListPresentation.removeOrder(orderList, '2'), {
+      const orderList = OrderListStub.make({list: [OrderListStub.makeOrder({id: '1'})]})
+      assertCoreError(() => OrderList.removeOrder(orderList, '2'), {
         type: InputError,
         message: 'Order "2" is not in the list',
         code: 'order-not-in-list',
@@ -275,87 +275,87 @@ suite('order list presentation', () => {
 
   suite('has orders', () => {
     test('false for empty list', () => {
-      assert.isFalse(OrderListPresentation.hasOrders(OrderListPresentation.make()))
+      assert.isFalse(OrderList.hasOrders(OrderList.make()))
     })
 
     test('true for list with orders', () => {
-      assert.isTrue(OrderListPresentation.hasOrders(OrderListPresentationStub.make({list: OrderListPresentationStub.makeOrders(1)})))
+      assert.isTrue(OrderList.hasOrders(OrderListStub.make({list: OrderListStub.makeOrders(1)})))
     })
   })
 
   suite('has order', () => {
     test('true only for order in the list', () => {
-      const orderList = OrderListPresentationStub.make({list: [OrderListPresentationStub.makeOrder({id: '1'})]})
-      assert.isTrue(OrderListPresentation.hasOrder(orderList, '1'))
-      assert.isFalse(OrderListPresentation.hasOrder(orderList, '2'))
+      const orderList = OrderListStub.make({list: [OrderListStub.makeOrder({id: '1'})]})
+      assert.isTrue(OrderList.hasOrder(orderList, '1'))
+      assert.isFalse(OrderList.hasOrder(orderList, '2'))
     })
   })
 
   suite('is order updating', () => {
     test('true only for updating order', () => {
-      const orderList = OrderListPresentationStub.make({list: [
-        OrderListPresentationStub.makeOrder({id: '1', updating: true}),
-        OrderListPresentationStub.makeOrder({id: '2'}),
+      const orderList = OrderListStub.make({list: [
+        OrderListStub.makeOrder({id: '1', updating: true}),
+        OrderListStub.makeOrder({id: '2'}),
       ]})
-      assert.isTrue(OrderListPresentation.isOrderUpdating(orderList, '1'))
-      assert.isFalse(OrderListPresentation.isOrderUpdating(orderList, '2'))
-      assert.isFalse(OrderListPresentation.isOrderUpdating(orderList, '3'))
+      assert.isTrue(OrderList.isOrderUpdating(orderList, '1'))
+      assert.isFalse(OrderList.isOrderUpdating(orderList, '2'))
+      assert.isFalse(OrderList.isOrderUpdating(orderList, '3'))
     })
   })
 
   suite('is loading', () => {
     test('reflect loading state', () => {
-      assert.isFalse(OrderListPresentation.isLoading(OrderListPresentation.make()))
-      assert.isTrue(OrderListPresentation.isLoading(OrderListPresentationStub.make({loading: true})))
+      assert.isFalse(OrderList.isLoading(OrderList.make()))
+      assert.isTrue(OrderList.isLoading(OrderListStub.make({loading: true})))
     })
   })
 
   suite('is loading first page', () => {
     test('true, when loading empty list', () => {
-      assert.isTrue(OrderListPresentation.isLoadingFirstPage(OrderListPresentationStub.make({loading: true})))
+      assert.isTrue(OrderList.isLoadingFirstPage(OrderListStub.make({loading: true})))
     })
 
     test('false, when loading more orders', () => {
-      const orderList = OrderListPresentationStub.make({loading: true, list: OrderListPresentationStub.makeOrders(1)})
-      assert.isFalse(OrderListPresentation.isLoadingFirstPage(orderList))
+      const orderList = OrderListStub.make({loading: true, list: OrderListStub.makeOrders(1)})
+      assert.isFalse(OrderList.isLoadingFirstPage(orderList))
     })
 
     test('false, when not loading', () => {
-      assert.isFalse(OrderListPresentation.isLoadingFirstPage(OrderListPresentation.make()))
+      assert.isFalse(OrderList.isLoadingFirstPage(OrderList.make()))
     })
   })
 
   suite('is empty', () => {
     test('true, when loaded with no orders', () => {
-      assert.isTrue(OrderListPresentation.isEmpty(OrderListPresentationStub.make({total: 0})))
+      assert.isTrue(OrderList.isEmpty(OrderListStub.make({total: 0})))
     })
 
     test('false, while loading', () => {
-      assert.isFalse(OrderListPresentation.isEmpty(OrderListPresentationStub.make({loading: true})))
+      assert.isFalse(OrderList.isEmpty(OrderListStub.make({loading: true})))
     })
 
     test('false, when loading failed', () => {
-      assert.isFalse(OrderListPresentation.isEmpty(OrderListPresentationStub.make({error: {message: 'Oj vej', code: 'code'}})))
+      assert.isFalse(OrderList.isEmpty(OrderListStub.make({error: {message: 'Oj vej', code: 'code'}})))
     })
 
     test('false, when there are orders', () => {
-      assert.isFalse(OrderListPresentation.isEmpty(OrderListPresentationStub.make({list: OrderListPresentationStub.makeOrders(1)})))
+      assert.isFalse(OrderList.isEmpty(OrderListStub.make({list: OrderListStub.makeOrders(1)})))
     })
   })
 
   suite('has more', () => {
     test('true, when fewer orders are loaded than total', () => {
-      const orderList = OrderListPresentationStub.make({list: OrderListPresentationStub.makeOrders(2), total: 3})
-      assert.isTrue(OrderListPresentation.hasMore(orderList))
+      const orderList = OrderListStub.make({list: OrderListStub.makeOrders(2), total: 3})
+      assert.isTrue(OrderList.hasMore(orderList))
     })
 
     test('false, when all orders are loaded', () => {
-      const orderList = OrderListPresentationStub.make({list: OrderListPresentationStub.makeOrders(3), total: 3})
-      assert.isFalse(OrderListPresentation.hasMore(orderList))
+      const orderList = OrderListStub.make({list: OrderListStub.makeOrders(3), total: 3})
+      assert.isFalse(OrderList.hasMore(orderList))
     })
 
     test('false for empty list', () => {
-      assert.isFalse(OrderListPresentation.hasMore(OrderListPresentation.make()))
+      assert.isFalse(OrderList.hasMore(OrderList.make()))
     })
   })
 })
