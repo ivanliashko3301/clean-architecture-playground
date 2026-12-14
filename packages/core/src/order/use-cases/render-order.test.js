@@ -7,19 +7,18 @@ import {OrderRecordStub} from '../../dependencies/order-store/test-fixtures.js'
 import {UserRecordStub} from '../../dependencies/user-store/test-fixtures.js'
 
 suite('Render order', () => {
-  test('initialize order presentation', async () => {
+  test('present no status before rendering', () => {
+    const {presentation} = setupOrder()
+
+    assert.deepEqual(presentation.get(), {status: undefined})
+  })
+
+  test('present loading order', async () => {
     const {order, presentation} = setupOrder()
 
     const rendering = order.render('id')
 
-    assert.deepEqual(presentation.get(), {
-      busy: true,
-      data: undefined,
-      originalData: undefined,
-      error: undefined,
-      hasChanges: false,
-      fieldErrors: {},
-    })
+    assert.deepEqual(presentation.get(), {status: 'loading'})
     await rendering
   })
 
@@ -55,18 +54,13 @@ suite('Render order', () => {
 
       await order.render(orderData.id)
 
-      const expectedData = {...orderData, user: userData}
-      assert.deepEqual(presentation.get().data, expectedData)
-      assert.deepEqual(presentation.get().originalData, expectedData)
+      assert.deepEqual(presentation.get(), {
+        status: 'editing',
+        order: {...orderData, user: userData},
+        canSave: false,
+        fieldErrors: {},
+      })
     })
-  })
-
-  test('hide loader when order loaded', async () => {
-    const {order, presentation} = setupOrder()
-
-    await order.render('id')
-
-    assert.equal(presentation.get().busy, false)
   })
 
   ;[
@@ -79,10 +73,7 @@ suite('Render order', () => {
 
       await order.render('id')
 
-      assert.deepInclude(presentation.get(), {
-        busy: false,
-        error: {message, code},
-      })
+      assert.deepEqual(presentation.get(), {status: 'failed', error: {message, code}})
     })
   })
 
@@ -102,19 +93,18 @@ suite('Render order', () => {
 
       await order.render(orderRecord.id)
 
-      assert.deepInclude(presentation.get(), {
-        busy: false,
-        error: {message, code: 'invalid-record'},
-      })
+      assert.deepEqual(presentation.get(), {status: 'failed', error: {message, code: 'invalid-record'}})
     })
   })
 
   test('reject rendering, while order is being saved', async () => {
     const {order, presentation, orderStore} = await setupLoadedOrder()
+    order.changeField('paymentStatus', 'paid')
     orderStore.saveOrder.defer()
-    const saving = order.save()
-    const savingPresentation = presentation.get()
 
+    const saving = order.save()
+
+    const savingPresentation = presentation.get()
     await assertCoreErrorAsync(() => order.render('anotherId'), {
       type: InputError,
       message: 'Order is being saved',
@@ -144,7 +134,7 @@ suite('Render order', () => {
       await previousOrder
       await renderingPrevious
 
-      assert.equal(presentation.get().data.id, 'latest')
+      assert.equal(presentation.get().order.id, 'latest')
     })
 
     test('present only latest order, when previous user arrives later', async () => {
@@ -160,7 +150,7 @@ suite('Render order', () => {
       await previousUserArrival
       await renderingPrevious
 
-      assert.deepInclude(presentation.get(), {data: undefined, busy: true})
+      assert.deepEqual(presentation.get(), {status: 'loading'})
 
       const latestOrder = orderStore.getOrder.resolve(1, OrderRecordStub.make({id: 'latest', user: 'latestUser'}))
       await latestOrder
@@ -168,7 +158,7 @@ suite('Render order', () => {
       await latestUser
       await renderingLatest
 
-      assert.equal(presentation.get().data.id, 'latest')
+      assert.equal(presentation.get().order.id, 'latest')
     })
 
     test('ignore failure of previous rendering', async () => {
@@ -182,7 +172,7 @@ suite('Render order', () => {
       await previousOrderFailure
       await renderingPrevious
 
-      assert.deepInclude(presentation.get(), {error: undefined, busy: true})
+      assert.deepEqual(presentation.get(), {status: 'loading'})
 
       const latestOrder = orderStore.getOrder.resolve(1, OrderRecordStub.make({id: 'latest', user: 'latestUser'}))
       await latestOrder
@@ -190,7 +180,7 @@ suite('Render order', () => {
       await latestUser
       await renderingLatest
 
-      assert.deepInclude(presentation.get(), {error: undefined, busy: false})
+      assert.equal(presentation.get().status, 'editing')
     })
   })
 })

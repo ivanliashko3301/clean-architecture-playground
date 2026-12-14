@@ -10,24 +10,31 @@ export const Order = {
     error = undefined,
   } = {}) => ({
     data, busy, error, originalData,
-    hasChanges: data ? hasChanges(data, originalData) : false,
     fieldErrors: {},
   }),
 
   setLoaded: (order, {orderRecord, userRecord}) => {
     const data = {...orderRecord, user: userRecord}
-    return {...order, data, originalData: {...data}, busy: false, hasChanges: false, fieldErrors: {}}
+    return {...order, data, originalData: {...data}, busy: false, fieldErrors: {}}
   },
 
-  setBusy: (order, busy) => ({...order, busy}),
+  setSaving: (order) => ({...order, busy: true}),
+
+  setSaveFailed: (order) => ({...order, busy: false}),
+
+  isLoading: ({data, busy}) => data === undefined && busy,
+
+  isFailed: ({data, error}) => data === undefined && error !== undefined,
 
   isSaving: ({data, busy}) => data !== undefined && busy,
 
-  hasChanges: ({hasChanges}) => hasChanges,
+  hasChanges: ({data, originalData}) => data !== undefined && hasDifferences(data, originalData),
 
   hasFieldErrors: ({fieldErrors}) => Object.keys(fieldErrors).length > 0,
 
   isEditable: ({data, busy}) => data !== undefined && !busy,
+
+  canSave: (order) => Order.isEditable(order) && Order.hasChanges(order) && !Order.hasFieldErrors(order),
 
   setFailed: (order, {message, code}) => ({...order, error: {message, code}, busy: false}),
 
@@ -43,7 +50,6 @@ export const Order = {
     return ({
       ...rest,
       data: updatedData,
-      hasChanges: hasChanges(updatedData, rest.originalData),
       fieldErrors: rule.isValid(value) ? otherFieldErrors : {...otherFieldErrors, [name]: rule.error},
     })
   },
@@ -70,5 +76,5 @@ const fieldRules = {
   },
 }
 
-const hasChanges = (data, originalData) => Object.entries(data).some(([key, value]) =>
-  isObject(value) && isObject(originalData[key]) ? hasChanges(value, originalData[key]) : value !== originalData[key])
+const hasDifferences = (data, originalData) => Object.entries(data).some(([key, value]) =>
+  isObject(value) && isObject(originalData[key]) ? hasDifferences(value, originalData[key]) : value !== originalData[key])

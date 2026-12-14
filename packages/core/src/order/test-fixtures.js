@@ -5,7 +5,7 @@ import {NotifierMock} from '../dependencies/notifier/test-fixtures.js'
 import {OrderFacade} from './order-facade.js'
 import {Order} from './order.js'
 
-export const setupOrder = ({presentation: initialPresentation} = {}) => {
+export const setupOrder = () => {
   const orderStore = new OrderStoreMock()
   const userStore = new UserStoreMock()
   const navigator = new NavigatorMock()
@@ -13,7 +13,6 @@ export const setupOrder = ({presentation: initialPresentation} = {}) => {
   orderStore.getOrder.returns(OrderRecordStub.make())
   userStore.getUser.returns(UserRecordStub.make())
   const order = OrderFacade({orderStore, userStore, navigator, notifier})
-  if (initialPresentation) order.presentation.update(() => initialPresentation)
   return {
     order,
     presentation: order.presentation,
@@ -30,8 +29,10 @@ export const setupLoadedOrder = async ({order: orderRecord = OrderRecordStub.mak
 }
 
 export const OrderStub = {
-  makeLoaded: ({order, user} = {}) => Order.setLoaded(Order.make(), {
-    orderRecord: OrderRecordStub.make(order),
-    userRecord: UserRecordStub.make(user),
-  }),
+  make: ({data, originalData = data && {...data}, busy = false, error, fieldErrors = {}} = {}) =>
+    ({...Order.make({data, originalData, busy, error}), fieldErrors}),
+
+  makeData: ({order, user} = {}) => ({...OrderRecordStub.make(order), user: UserRecordStub.make(user)}),
+
+  makeLoaded: ({order, user} = {}) => OrderStub.make({data: OrderStub.makeData({order, user})}),
 }

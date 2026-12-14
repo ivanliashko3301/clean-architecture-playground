@@ -5,11 +5,21 @@ import {OrderRecordStub} from '../../dependencies/order-store/test-fixtures.js'
 import {UserRecordStub} from '../../dependencies/user-store/test-fixtures.js'
 
 suite('Save order', () => {
-  test('present loader', async () => {
-    const {order, presentation} = await setupLoadedOrder()
+  const setupChangedOrder = async ({order: orderRecord = OrderRecordStub.make({paymentStatus: 'unpaid'}), user} = {}) => {
+    const setup = await setupLoadedOrder({order: orderRecord, user})
+    setup.order.changeField('paymentStatus', orderRecord.paymentStatus === 'paid' ? 'unpaid' : 'paid')
+    return setup
+  }
 
-    await order.save()
-    assert.isTrue(presentation.get().busy)
+  test('present saving order', async () => {
+    const {order, presentation, orderStore} = await setupChangedOrder()
+    orderStore.saveOrder.defer()
+
+    const saving = order.save()
+
+    assert.deepInclude(presentation.get(), {status: 'saving', canSave: false})
+    await orderStore.saveOrder.resolve(0)
+    await saving
   })
 
   ;[
@@ -17,12 +27,12 @@ suite('Save order', () => {
     {id: '2', userId: 'anotherUserId'},
   ].forEach(({id, userId}) => {
     test('save order to data store', async () => {
-      const orderRecord = OrderRecordStub.make({id, user: userId})
-      const {order, orderStore} = await setupLoadedOrder({order: orderRecord, user: UserRecordStub.make({id: userId})})
+      const orderRecord = OrderRecordStub.make({id, user: userId, paymentStatus: 'unpaid'})
+      const {order, orderStore} = await setupChangedOrder({order: orderRecord, user: UserRecordStub.make({id: userId})})
 
       await order.save()
 
-      assert.deepEqual(orderStore.saveOrder.lastCall, [orderRecord])
+      assert.deepEqual(orderStore.saveOrder.lastCall, [{...orderRecord, paymentStatus: 'paid'}])
     })
   })
 
@@ -41,18 +51,18 @@ suite('Save order', () => {
 
   ;['Oj vej', 'Oj vavoj'].forEach((message) => {
     test('show error notification, when saving failed', async () => {
-      const {order, presentation, orderStore, notifier} = await setupLoadedOrder()
+      const {order, presentation, orderStore, notifier} = await setupChangedOrder()
       orderStore.saveOrder.fails(new Error(message))
 
       await order.save()
 
       assert.deepEqual(notifier.showNotification.lastCall, [{type: 'error', message}])
-      assert.isFalse(presentation.get().busy)
+      assert.deepInclude(presentation.get(), {status: 'editing', canSave: true})
     })
   })
 
   test('close order form after successful saving', async () => {
-    const {order, navigator} = await setupLoadedOrder()
+    const {order, navigator} = await setupChangedOrder()
 
     await order.save()
 
@@ -84,6 +94,30 @@ suite('Save order', () => {
     assert.isTrue(orderStore.saveOrder.called)
   })
 
+  test('reject saving, when order has no changes', async () => {
+    const {order, presentation, orderStore, navigator} = await setupLoadedOrder()
+    const unchangedPresentation = presentation.get()
+
+    const error = await order.save().catch((error) => error)
+
+    assert.instanceOf(error, InputError)
+    assert.equal(error.message, 'Order without changes cannot be saved')
+    assert.equal(error.code, 'order-has-no-changes')
+    assert.isFalse(orderStore.saveOrder.called)
+    assert.isFalse(navigator.close.called)
+    assert.deepEqual(presentation.get(), unchangedPresentation)
+  })
+
+  test('reject saving, when changes are reverted', async () => {
+    const {order, orderStore} = await setupChangedOrder({order: OrderRecordStub.make({paymentStatus: 'unpaid'})})
+    order.changeField('paymentStatus', 'unpaid')
+
+    const error = await order.save().catch((error) => error)
+
+    assert.equal(error.code, 'order-has-no-changes')
+    assert.isFalse(orderStore.saveOrder.called)
+  })
+
   test('reject saving, when order is not loaded', async () => {
     const {order, orderStore} = setupOrder()
 
@@ -96,7 +130,7 @@ suite('Save order', () => {
   })
 
   test('reject saving, while order is being saved', async () => {
-    const {order, orderStore} = await setupLoadedOrder()
+    const {order, orderStore} = await setupChangedOrder()
     orderStore.saveOrder.defer()
     const saving = order.save()
 

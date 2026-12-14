@@ -4,14 +4,16 @@ import {Order} from '../order.js'
 export const SaveOrder = ({order, orderStore, navigator, notifier}) => async () => {
   if (!order.get(Order.isEditable))
     throw new InputError('Order is not editable', {code: 'order-not-editable'})
+  if (!order.get(Order.hasChanges))
+    throw new InputError('Order without changes cannot be saved', {code: 'order-has-no-changes'})
   if (order.get(Order.hasFieldErrors))
     throw new InputError('Order with field errors cannot be saved', {code: 'order-has-field-errors'})
-  order.update(Order.setBusy, true)
+  order.update(Order.setSaving)
   try {
     await orderStore.saveOrder(order.get(Order.toOrderRecord))
     await navigator.close()
   } catch (error) {
-    order.update(Order.setBusy, false)
+    order.update(Order.setSaveFailed)
     await notifier.showNotification({type: 'error', message: error.message})
   }
 }

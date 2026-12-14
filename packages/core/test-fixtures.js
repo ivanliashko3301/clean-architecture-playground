@@ -2,5 +2,4 @@ export {OrderStoreMock, OrderRecordStub, OrderPageStub} from './src/dependencies
 export {UserStoreMock, UserRecordStub} from './src/dependencies/user-store/test-fixtures.js'
 export {NavigatorMock} from './src/dependencies/navigator/test-fixtures.js'
 export {NotifierMock} from './src/dependencies/notifier/test-fixtures.js'
-export {OrderStub, setupOrder, setupLoadedOrder} from './src/order/test-fixtures.js'
-export {OrderListStub, setupOrderList} from './src/order-list/test-fixtures.js'
+export {OrderListStub} from './src/order-list/test-fixtures.js'

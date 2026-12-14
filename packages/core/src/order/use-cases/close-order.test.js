@@ -1,12 +1,10 @@
 import {assert} from 'chai'
-import {setupOrder} from '../test-fixtures.js'
-import {Order} from '../order.js'
+import {setupLoadedOrder} from '../test-fixtures.js'
+import {OrderRecordStub} from '../../dependencies/order-store/test-fixtures.js'
 
 suite('Close order', () => {
   test('close order form', async () => {
-    const {order, navigator} = setupOrder({
-      presentation: Order.make({data: {}}),
-    })
+    const {order, navigator} = await setupLoadedOrder()
 
     await order.close()
 
@@ -14,12 +12,8 @@ suite('Close order', () => {
   })
 
   test('do not close, when has changes and closing is not confirmed', async () => {
-    const {order, notifier, navigator} = setupOrder({
-      presentation: Order.make({
-        originalData: {paymentStatus: 'unpaid'},
-        data: {paymentStatus: 'paid'},
-      }),
-    })
+    const {order, notifier, navigator} = await setupLoadedOrder({order: OrderRecordStub.make({paymentStatus: 'unpaid'})})
+    order.changeField('paymentStatus', 'paid')
     notifier.confirm
       .for('Changes will be lost. Are you sure you want to close this order?', {type: 'warning'})
       .returns(false)
@@ -30,12 +24,8 @@ suite('Close order', () => {
   })
 
   test('close, when has changes and closing is confirmed', async () => {
-    const {order, notifier, navigator} = setupOrder({
-      presentation: Order.make({
-        originalData: {paymentStatus: 'unpaid'},
-        data: {paymentStatus: 'paid'},
-      }),
-    })
+    const {order, notifier, navigator} = await setupLoadedOrder({order: OrderRecordStub.make({paymentStatus: 'unpaid'})})
+    order.changeField('paymentStatus', 'paid')
     notifier.confirm
       .for('Changes will be lost. Are you sure you want to close this order?', {type: 'warning'})
       .returns(true)

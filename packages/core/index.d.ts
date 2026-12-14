@@ -104,7 +104,7 @@ export type Failure = {
   code?: string
 }
 
-export interface PresentationAtom<T> {
+export interface PresentationContainer<T> {
   get(): T
   get<R, A extends unknown[]>(selector: (presentation: T, ...args: A) => R, ...args: A): R
   subscribe(subscriber: (presentation: T, previous: T) => void): () => void
@@ -113,29 +113,20 @@ export interface PresentationAtom<T> {
 
 export type EditableOrderField = 'paymentStatus' | 'fulfillmentStatus' | 'shippingAddress'
 
-export type OrderData = Omit<OrderRecord, 'user'> & {user: UserRecord}
+export type OrderDetails = Omit<OrderRecord, 'user'> & {user: UserRecord}
 
-export type Order = {
-  data: OrderData | undefined
-  originalData: OrderData | undefined
-  busy: boolean
-  error: Failure | undefined
-  hasChanges: boolean
-  fieldErrors: Partial<Record<EditableOrderField, Required<Failure>>>
-}
+export type FieldError = Required<Failure>
 
-export declare const Order: {
-  make(options?: {data?: OrderData, originalData?: OrderData, busy?: boolean, error?: Failure}): Order
-  setLoaded(order: Order, loaded: {orderRecord: OrderRecord, userRecord: UserRecord}): Order
-  setBusy(order: Order, busy: boolean): Order
-  setFailed(order: Order, failure: Failure): Order
-  updateField(order: Order, field: {name: EditableOrderField, value: string}): Order
-  toOrderRecord(order: Order): OrderRecord
-  isSaving(order: Order): boolean
-  isEditable(order: Order): boolean
-  hasChanges(order: Order): boolean
-  hasFieldErrors(order: Order): boolean
-}
+export type OrderPresentation =
+  | {status: undefined}
+  | {status: 'loading'}
+  | {status: 'failed', error: Failure}
+  | {
+    status: 'editing' | 'saving'
+    order: OrderDetails
+    canSave: boolean
+    fieldErrors: Partial<Record<EditableOrderField, FieldError>>
+  }
 
 export type OrderListItem = {
   id: string
@@ -181,7 +172,7 @@ export declare const OrderList: {
 // Facades
 
 export declare function OrderFacade(dependencies: Dependencies): {
-  presentation: PresentationAtom<Order>
+  presentation: PresentationContainer<OrderPresentation>
   render(id: string): Promise<void>
   close(): Promise<void>
   changeField(name: EditableOrderField, value: string): void
@@ -189,7 +180,7 @@ export declare function OrderFacade(dependencies: Dependencies): {
 }
 
 export declare function OrderListFacade(dependencies: Dependencies): {
-  presentation: PresentationAtom<OrderList>
+  presentation: PresentationContainer<OrderList>
   render(options?: {limit?: number}): Promise<void>
   update(options?: {refresh?: boolean}): Promise<void>
   openOrder(id: string): Promise<void>

@@ -14,205 +14,204 @@ suite('order', () => {
         originalData: undefined,
         busy: false,
         error: undefined,
-        hasChanges: false,
         fieldErrors: {},
       })
     })
 
-    test('use data as original data by default', () => {
+    test('use copy of data as original data by default', () => {
       const order = Order.make({data: {paymentStatus: 'paid'}})
       assert.deepEqual(order.originalData, {paymentStatus: 'paid'})
       assert.notStrictEqual(order.originalData, order.data)
-      assert.isFalse(order.hasChanges)
-    })
-
-    test('have changes, when data differs from original data', () => {
-      const order = Order.make({
-        data: {paymentStatus: 'paid'},
-        originalData: {paymentStatus: 'unpaid'},
-      })
-      assert.isTrue(order.hasChanges)
-    })
-
-    test('have changes, when nested data differs from original data', () => {
-      const order = Order.make({
-        data: {user: {name: 'new name'}},
-        originalData: {user: {name: 'old name'}},
-      })
-      assert.isTrue(order.hasChanges)
-    })
-
-    test('support empty values in data', () => {
-      const order = Order.make({data: {shippingAddress: null}})
-      assert.isFalse(order.hasChanges)
     })
   })
 
   suite('set loaded', () => {
-    test('present order with its user as data and original data', () => {
+    test('replace loading order with loaded one', () => {
       const orderRecord = OrderRecordStub.make()
       const userRecord = UserRecordStub.make()
-      const order = Order.setLoaded(Order.make(), {orderRecord, userRecord})
-      assert.deepEqual(order.data, {...orderRecord, user: userRecord})
-      assert.deepEqual(order.originalData, {...orderRecord, user: userRecord})
+
+      const order = Order.setLoaded(OrderStub.make({busy: true}), {orderRecord, userRecord})
+
+      assert.deepEqual(order, OrderStub.make({data: {...orderRecord, user: userRecord}}))
       assert.notStrictEqual(order.originalData, order.data)
     })
 
-    test('stop being busy', () => {
-      const order = Order.setLoaded(Order.make({busy: true}), {
-        orderRecord: OrderRecordStub.make(),
-        userRecord: UserRecordStub.make(),
+    test('discard changes and field errors of previous order', () => {
+      const orderRecord = OrderRecordStub.make()
+      const userRecord = UserRecordStub.make()
+      const previous = OrderStub.make({
+        data: {paymentStatus: 'refunded'},
+        originalData: {paymentStatus: 'unpaid'},
+        fieldErrors: {paymentStatus: {code: 'not-allowed-value', message: 'Payment status must be one of: paid, unpaid'}},
       })
-      assert.isFalse(order.busy)
-    })
 
-    test('reset field errors', () => {
-      const withErrors = Order.updateField(OrderStub.makeLoaded(), {name: 'paymentStatus', value: 'refunded'})
-      const order = Order.setLoaded(withErrors, {
-        orderRecord: OrderRecordStub.make(),
-        userRecord: UserRecordStub.make(),
-      })
-      assert.deepEqual(order.fieldErrors, {})
-    })
+      const order = Order.setLoaded(previous, {orderRecord, userRecord})
 
-    test('reset changes', () => {
-      const withChanges = Order.updateField(
-        OrderStub.makeLoaded({order: {paymentStatus: 'unpaid'}}),
-        {name: 'paymentStatus', value: 'paid'},
+      assert.deepEqual(order, OrderStub.make({data: {...orderRecord, user: userRecord}}))
+    })
+  })
+
+  suite('set saving', () => {
+    test('make editing order busy', () => {
+      const order = Order.setSaving(OrderStub.make({data: {paymentStatus: 'paid'}, originalData: {paymentStatus: 'unpaid'}}))
+      assert.deepEqual(order, OrderStub.make({data: {paymentStatus: 'paid'}, originalData: {paymentStatus: 'unpaid'}, busy: true}))
+    })
+  })
+
+  suite('set save failed', () => {
+    test('make saving order not busy, keeping its changes', () => {
+      const saving = OrderStub.make({data: {paymentStatus: 'paid'}, originalData: {paymentStatus: 'unpaid'}, busy: true})
+      assert.deepEqual(
+        Order.setSaveFailed(saving),
+        OrderStub.make({data: {paymentStatus: 'paid'}, originalData: {paymentStatus: 'unpaid'}}),
       )
-      const order = Order.setLoaded(withChanges, {
-        orderRecord: OrderRecordStub.make(),
-        userRecord: UserRecordStub.make(),
-      })
-      assert.isFalse(order.hasChanges)
-    })
-  })
-
-  suite('set busy', () => {
-    test('set busy state', () => {
-      assert.isTrue(Order.setBusy(Order.make(), true).busy)
-      assert.isFalse(Order.setBusy(Order.make({busy: true}), false).busy)
-    })
-  })
-
-  suite('is saving', () => {
-    test('false for loaded order', () => {
-      assert.isFalse(Order.isSaving(OrderStub.makeLoaded()))
-    })
-
-    test('true while loaded order is busy', () => {
-      assert.isTrue(Order.isSaving(Order.setBusy(OrderStub.makeLoaded(), true)))
-    })
-
-    test('false while order is being rendered', () => {
-      assert.isFalse(Order.isSaving(Order.make({busy: true})))
     })
   })
 
   suite('set failed', () => {
-    test('present error and stop being busy', () => {
-      const order = Order.setFailed(
-        Order.make({busy: true}),
-        {message: 'Oj vej', code: 'code', stack: 'stack'},
-      )
-      assert.deepEqual(order.error, {message: 'Oj vej', code: 'code'})
-      assert.isFalse(order.busy)
+    test('keep only error message and code, and stop being busy', () => {
+      const order = Order.setFailed(OrderStub.make({busy: true}), {message: 'Oj vej', code: 'code', stack: 'stack'})
+      assert.deepEqual(order, OrderStub.make({error: {message: 'Oj vej', code: 'code'}}))
+    })
+  })
+
+  suite('is loading', () => {
+    test('true while order is being rendered', () => {
+      assert.isTrue(Order.isLoading(OrderStub.make({busy: true})))
+    })
+
+    test('false before rendering, for loaded order and while saving', () => {
+      assert.isFalse(Order.isLoading(OrderStub.make()))
+      assert.isFalse(Order.isLoading(OrderStub.makeLoaded()))
+      assert.isFalse(Order.isLoading(OrderStub.make({data: OrderStub.makeData(), busy: true})))
+    })
+  })
+
+  suite('is failed', () => {
+    test('true when loading failed', () => {
+      assert.isTrue(Order.isFailed(OrderStub.make({error: {message: 'Oj vej'}})))
+    })
+
+    test('false before rendering and for loaded order', () => {
+      assert.isFalse(Order.isFailed(OrderStub.make()))
+      assert.isFalse(Order.isFailed(OrderStub.makeLoaded()))
+    })
+  })
+
+  suite('is saving', () => {
+    test('true while loaded order is busy', () => {
+      assert.isTrue(Order.isSaving(OrderStub.make({data: OrderStub.makeData(), busy: true})))
+    })
+
+    test('false for loaded order and while order is being rendered', () => {
+      assert.isFalse(Order.isSaving(OrderStub.makeLoaded()))
+      assert.isFalse(Order.isSaving(OrderStub.make({busy: true})))
+    })
+  })
+
+  suite('is editable', () => {
+    test('true when order is loaded', () => {
+      assert.isTrue(Order.isEditable(OrderStub.makeLoaded()))
+    })
+
+    test('false before order is loaded, while loading, when failed and while saving', () => {
+      assert.isFalse(Order.isEditable(OrderStub.make()))
+      assert.isFalse(Order.isEditable(OrderStub.make({busy: true})))
+      assert.isFalse(Order.isEditable(OrderStub.make({error: {message: 'Oj vej'}})))
+      assert.isFalse(Order.isEditable(OrderStub.make({data: OrderStub.makeData(), busy: true})))
     })
   })
 
   suite('has changes', () => {
-    test('false for loaded order', () => {
-      assert.isFalse(Order.hasChanges(OrderStub.makeLoaded()))
+    test('true, when data differs from original data', () => {
+      assert.isTrue(Order.hasChanges(OrderStub.make({data: {paymentStatus: 'paid'}, originalData: {paymentStatus: 'unpaid'}})))
     })
 
-    test('true after field change', () => {
-      const order = Order.updateField(
-        OrderStub.makeLoaded({order: {paymentStatus: 'unpaid'}}),
-        {name: 'paymentStatus', value: 'paid'},
-      )
+    test('true, when nested data differs from original data', () => {
+      const order = OrderStub.make({data: {user: {name: 'new name'}}, originalData: {user: {name: 'old name'}}})
       assert.isTrue(Order.hasChanges(order))
     })
 
+    test('false, when data equals original data', () => {
+      assert.isFalse(Order.hasChanges(OrderStub.makeLoaded()))
+    })
+
+    test('support empty values in data', () => {
+      assert.isFalse(Order.hasChanges(OrderStub.make({data: {shippingAddress: null}})))
+    })
+
     test('false before order is loaded', () => {
-      assert.isFalse(Order.hasChanges(Order.make()))
+      assert.isFalse(Order.hasChanges(OrderStub.make()))
     })
   })
 
   suite('has field errors', () => {
     test('false without field errors', () => {
-      assert.isFalse(Order.hasFieldErrors(Order.make()))
+      assert.isFalse(Order.hasFieldErrors(OrderStub.makeLoaded()))
     })
 
     test('true with field errors', () => {
-      const order = Order.updateField(OrderStub.makeLoaded(), {name: 'shippingAddress', value: ''})
+      const order = OrderStub.make({
+        data: {shippingAddress: ''},
+        fieldErrors: {shippingAddress: {code: 'required', message: 'Shipping address is required'}},
+      })
       assert.isTrue(Order.hasFieldErrors(order))
     })
   })
 
-  suite('is editable', () => {
+  suite('can save', () => {
+    test('true for changed valid order', () => {
+      const order = OrderStub.make({data: {paymentStatus: 'paid'}, originalData: {paymentStatus: 'unpaid'}})
+      assert.isTrue(Order.canSave(order))
+    })
+
+    test('false for unchanged order', () => {
+      assert.isFalse(Order.canSave(OrderStub.make({data: {paymentStatus: 'paid'}})))
+    })
+
+    test('false for order with field errors', () => {
+      const order = OrderStub.make({
+        data: {shippingAddress: ''},
+        originalData: {shippingAddress: 'address'},
+        fieldErrors: {shippingAddress: {code: 'required', message: 'Shipping address is required'}},
+      })
+      assert.isFalse(Order.canSave(order))
+    })
+
+    test('false while saving', () => {
+      const order = OrderStub.make({data: {paymentStatus: 'paid'}, originalData: {paymentStatus: 'unpaid'}, busy: true})
+      assert.isFalse(Order.canSave(order))
+    })
+
     test('false before order is loaded', () => {
-      assert.isFalse(Order.isEditable(Order.make()))
-      assert.isFalse(Order.isEditable(Order.make({busy: true})))
-    })
-
-    test('true when order is loaded', () => {
-      assert.isTrue(Order.isEditable(OrderStub.makeLoaded()))
-    })
-
-    test('false while order is being saved', () => {
-      assert.isFalse(Order.isEditable(Order.setBusy(OrderStub.makeLoaded(), true)))
-    })
-
-    test('false when loading failed', () => {
-      const failed = Order.setFailed(Order.make({busy: true}), {message: 'Oj vej'})
-      assert.isFalse(Order.isEditable(failed))
+      assert.isFalse(Order.canSave(OrderStub.make()))
     })
   })
 
   suite('to order record', () => {
-    test('return loaded order record', () => {
+    test('return order data with user referenced by id', () => {
       const orderRecord = OrderRecordStub.make({id: 'orderId', user: 'userId'})
-      const order = OrderStub.makeLoaded({order: orderRecord, user: {id: 'userId'}})
+      const order = OrderStub.make({data: {...orderRecord, user: UserRecordStub.make({id: 'userId'})}})
       assert.deepEqual(Order.toOrderRecord(order), orderRecord)
     })
 
-    test('include changed fields', () => {
-      const orderRecord = OrderRecordStub.make({paymentStatus: 'unpaid', shippingAddress: 'old address'})
-      const order = [
-        {name: 'paymentStatus', value: 'paid'},
-        {name: 'shippingAddress', value: 'new address'},
-      ].reduce(Order.updateField, OrderStub.makeLoaded({order: orderRecord}))
-      assert.deepEqual(
-        Order.toOrderRecord(order),
-        {...orderRecord, paymentStatus: 'paid', shippingAddress: 'new address'},
-      )
-    })
-
-    test('reference user by id', () => {
-      const order = OrderStub.makeLoaded({user: {id: 'anotherUserId'}})
-      assert.equal(Order.toOrderRecord(order).user, 'anotherUserId')
+    test('return changed data', () => {
+      const orderRecord = OrderRecordStub.make({paymentStatus: 'paid', shippingAddress: 'new address'})
+      const order = OrderStub.make({
+        data: {...orderRecord, user: UserRecordStub.make({id: orderRecord.user})},
+        originalData: {paymentStatus: 'unpaid', shippingAddress: 'old address'},
+      })
+      assert.deepEqual(Order.toOrderRecord(order), orderRecord)
     })
   })
 
   suite('update field', () => {
-    test('update field value', () => {
-      const order = OrderStub.makeLoaded({order: {paymentStatus: 'unpaid'}})
-      const updated = Order.updateField(order, {name: 'paymentStatus', value: 'paid'})
-      assert.deepEqual(updated.data, {...order.data, paymentStatus: 'paid'})
-    })
+    test('update field value and keep original data', () => {
+      const data = OrderStub.makeData({order: {paymentStatus: 'unpaid'}})
 
-    test('keep original data', () => {
-      const order = OrderStub.makeLoaded({order: {paymentStatus: 'unpaid'}})
-      const updated = Order.updateField(order, {name: 'paymentStatus', value: 'paid'})
-      assert.deepEqual(updated.originalData, order.originalData)
-    })
+      const order = Order.updateField(OrderStub.make({data}), {name: 'paymentStatus', value: 'paid'})
 
-    test('determine changes against original data', () => {
-      const initial = OrderStub.makeLoaded({order: {paymentStatus: 'unpaid'}})
-      const changed = Order.updateField(initial, {name: 'paymentStatus', value: 'paid'})
-      const reverted = Order.updateField(changed, {name: 'paymentStatus', value: 'unpaid'})
-      assert.isTrue(changed.hasChanges)
-      assert.isFalse(reverted.hasChanges)
+      assert.deepEqual(order, OrderStub.make({data: {...data, paymentStatus: 'paid'}, originalData: data}))
     })
 
     ;[
@@ -243,13 +242,36 @@ suite('order', () => {
       })
     })
 
-    test('keep errors of other fields', () => {
-      const withErrors = [
-        {name: 'paymentStatus', value: 'refunded'},
-        {name: 'shippingAddress', value: ''},
-        {name: 'paymentStatus', value: 'paid'},
-      ].reduce(Order.updateField, OrderStub.makeLoaded())
-      assert.deepEqual(Object.keys(withErrors.fieldErrors), ['shippingAddress'])
+    test('remove error of fixed field and keep errors of other fields', () => {
+      const shippingAddressError = {code: 'required', message: 'Shipping address is required'}
+      const withErrors = OrderStub.make({
+        data: {paymentStatus: 'refunded', shippingAddress: ''},
+        originalData: {paymentStatus: 'unpaid', shippingAddress: 'address'},
+        fieldErrors: {
+          paymentStatus: {code: 'not-allowed-value', message: 'Payment status must be one of: paid, unpaid'},
+          shippingAddress: shippingAddressError,
+        },
+      })
+
+      const order = Order.updateField(withErrors, {name: 'paymentStatus', value: 'paid'})
+
+      assert.deepEqual(order.fieldErrors, {shippingAddress: shippingAddressError})
+    })
+
+    test('keep errors of other fields, when adding field error', () => {
+      const shippingAddressError = {code: 'required', message: 'Shipping address is required'}
+      const withError = OrderStub.make({
+        data: {paymentStatus: 'unpaid', shippingAddress: ''},
+        originalData: {paymentStatus: 'unpaid', shippingAddress: 'address'},
+        fieldErrors: {shippingAddress: shippingAddressError},
+      })
+
+      const order = Order.updateField(withError, {name: 'paymentStatus', value: 'refunded'})
+
+      assert.deepEqual(order.fieldErrors, {
+        shippingAddress: shippingAddressError,
+        paymentStatus: {code: 'not-allowed-value', message: 'Payment status must be one of: paid, unpaid'},
+      })
     })
 
     ;['id', 'createdDate', 'updatedDate', 'user', 'sum', 'unknown'].forEach((name) => {
@@ -263,9 +285,9 @@ suite('order', () => {
     })
 
     ;[
-      ['not loaded', () => Order.make()],
-      ['loading', () => Order.make({busy: true})],
-      ['saving', () => Order.setBusy(OrderStub.makeLoaded(), true)],
+      ['not loaded', () => OrderStub.make()],
+      ['loading', () => OrderStub.make({busy: true})],
+      ['saving', () => OrderStub.make({data: OrderStub.makeData(), busy: true})],
     ].forEach(([state, makeOrder]) => {
       test(`reject update of ${state} order`, () => {
         assertCoreError(

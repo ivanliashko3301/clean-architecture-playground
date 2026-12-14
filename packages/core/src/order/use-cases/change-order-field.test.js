@@ -36,29 +36,33 @@ suite('change order field', () => {
 
       changes.forEach(([name, value]) => order.changeField(name, value))
 
-      assert.deepInclude(presentation.get().data, expectedData)
+      assert.deepInclude(presentation.get().order, expectedData)
     })
   })
 
   ;[{
     data: {paymentStatus: 'unpaid'},
     changes: [['paymentStatus', 'paid']],
-    hasChanges: true,
+    canSave: true,
   }, {
     data: {paymentStatus: 'unpaid'},
     changes: [['paymentStatus', 'paid'], ['paymentStatus', 'unpaid']],
-    hasChanges: false,
+    canSave: false,
   }, {
     data: {paymentStatus: 'unpaid', fulfillmentStatus: 'pending'},
     changes: [['paymentStatus', 'paid'], ['fulfillmentStatus', 'fulfilled'], ['paymentStatus', 'unpaid']],
-    hasChanges: true,
-  }].forEach(({data, changes, hasChanges}) => {
-    test('determine if order has changes', async () => {
+    canSave: true,
+  }, {
+    data: {paymentStatus: 'unpaid'},
+    changes: [['paymentStatus', 'refunded']],
+    canSave: false,
+  }].forEach(({data, changes, canSave}) => {
+    test('allow saving only changed and valid order', async () => {
       const {order, presentation} = await setupLoadedOrder({order: OrderRecordStub.make(data)})
 
       changes.forEach(([name, value]) => order.changeField(name, value))
 
-      assert.equal(presentation.get().hasChanges, hasChanges)
+      assert.equal(presentation.get().canSave, canSave)
     })
   })
 
@@ -95,7 +99,7 @@ suite('change order field', () => {
       order.changeField(name, value)
 
       assert.deepEqual(presentation.get().fieldErrors, {[name]: fieldError})
-      assert.equal(presentation.get().data[name], value)
+      assert.equal(presentation.get().order[name], value)
     })
   })
 
