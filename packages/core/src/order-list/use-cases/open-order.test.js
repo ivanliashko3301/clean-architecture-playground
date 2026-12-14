@@ -2,15 +2,13 @@ import {assert} from 'chai'
 import {assertCoreErrorAsync} from '../../errors/test-fixtures.js'
 import {InputError} from '../../errors/input-error.js'
 import {NavigatorError} from '../../dependencies/navigator/navigator.js'
-import {OrderListStub, setupOrderList} from '../test-fixtures.js'
+import {OrderRecordStub} from '../../dependencies/order-store/test-fixtures.js'
+import {setupRenderedOrderList} from '../test-fixtures.js'
 
 suite('open order', () => {
   test('navigate to order', async () => {
-    const {orderList, navigator} = setupOrderList({
-      presentation: OrderListStub.make({list: [
-        OrderListStub.makeOrder({id: 'id'}),
-        OrderListStub.makeOrder({id: 'anotherId'}),
-      ]}),
+    const {orderList, navigator} = await setupRenderedOrderList({
+      orders: [OrderRecordStub.make({id: 'id'}), OrderRecordStub.make({id: 'anotherId'})],
     })
 
     await orderList.openOrder('id')
@@ -20,10 +18,14 @@ suite('open order', () => {
     assert.deepEqual(navigator.open.lastCall, ['/order?id=anotherId'])
   })
 
-  test('reject opening updating order', async () => {
-    const {orderList, navigator} = setupOrderList({
-      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: 'id', updating: true})]}),
+  test('reject opening order, which is being removed', async () => {
+    const {orderList, navigator, notifier, orderStore} = await setupRenderedOrderList({
+      orders: [OrderRecordStub.make({id: 'id'})],
     })
+    notifier.confirm.defer()
+    orderStore.removeOrder.defer()
+    const removing = orderList.removeOrder('id')
+    await notifier.confirm.resolve(0, true)
 
     await assertCoreErrorAsync(() => orderList.openOrder('id'), {
       type: InputError,
@@ -31,12 +33,12 @@ suite('open order', () => {
       code: 'order-is-updating',
     })
     assert.isFalse(navigator.open.called)
+    await orderStore.removeOrder.resolve(0)
+    await removing
   })
 
   test('reject opening order, which is not in the list', async () => {
-    const {orderList, navigator} = setupOrderList({
-      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: 'id'})]}),
-    })
+    const {orderList, navigator} = await setupRenderedOrderList({orders: [OrderRecordStub.make({id: 'id'})]})
 
     await assertCoreErrorAsync(() => orderList.openOrder('unknownId'), {
       type: InputError,
@@ -47,9 +49,7 @@ suite('open order', () => {
   })
 
   test('present error when navigation failed', async () => {
-    const {orderList, navigator, notifier} = setupOrderList({
-      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: 'id'})]}),
-    })
+    const {orderList, navigator, notifier} = await setupRenderedOrderList({orders: [OrderRecordStub.make({id: 'id'})]})
 
     navigator.open.fails(new NavigatorError('Oj vej', {code: '001'}))
     await orderList.openOrder('id')

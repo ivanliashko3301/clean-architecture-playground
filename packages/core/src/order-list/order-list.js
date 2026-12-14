@@ -5,7 +5,7 @@ import {findInvalidFields, isObject, isPositiveInteger, oneOf, pickFields} from 
 
 export const OrderList = {
   make: ({limit = defaultLimit} = {}) => {
-    if (!isPositiveInteger(limit)) throw new InputError('Limit must be a positive integer', {code: 'invalid-limit'})
+    if (!isPositiveInteger(limit)) throw new InputError('Page size must be a positive integer', {code: 'invalid-page-size'})
     return {loading: false, error: undefined, list: [], offset: 0, limit, total: 0}
   },
 
@@ -82,11 +82,9 @@ export const OrderList = {
 
   isOrderUpdating: ({list}, id) => list.find((order) => order.id === id)?.updating === true,
 
+  getPage: ({offset, limit}) => Math.ceil(offset / limit),
+
   isLoading: ({loading}) => loading,
-
-  isLoadingFirstPage: ({loading, list}) => loading && list.length === 0,
-
-  isEmpty: ({loading, error, total}) => !loading && !error && total === 0,
 
   hasMore: ({list, total}) => list.length < total,
 }
@@ -100,7 +98,7 @@ const makeOrders = (page, users) => OrderPage.getList(page).map((order) => makeO
 
 const makeOrder = ({id, createdDate, user, sum, paymentStatus, fulfillmentStatus}, users) => ({
   id, createdDate, sum, paymentStatus, fulfillmentStatus,
-  user: users.find(({id: userId}) => userId === user)?.name,
+  userName: users.find(({id: userId}) => userId === user)?.name,
   updating: false,
 })
 

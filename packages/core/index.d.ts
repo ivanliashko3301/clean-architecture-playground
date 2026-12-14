@@ -131,7 +131,7 @@ export type OrderPresentation =
 export type OrderListItem = {
   id: string
   createdDate: IsoDate
-  user: string | undefined
+  userName: string | undefined
   sum: number
   paymentStatus: PaymentStatus
   fulfillmentStatus: FulfillmentStatus
@@ -140,33 +140,14 @@ export type OrderListItem = {
 
 export type OrderListItemUpdates = Partial<Pick<OrderListItem, 'paymentStatus' | 'fulfillmentStatus'>>
 
-export type OrderList = {
-  list: OrderListItem[]
-  offset: number
-  limit: number
+export type OrderListPresentation = {
+  orders: OrderListItem[]
   total: number
+  page: number
+  pageSize: number
   loading: boolean
+  hasMore: boolean
   error: Failure | undefined
-}
-
-export declare const OrderList: {
-  make(options?: {limit?: number}): OrderList
-  getNextPageQuery(orderList: OrderList): OrderQuery
-  getRefreshQuery(orderList: OrderList): OrderQuery
-  setLoading(orderList: OrderList, loading: boolean): OrderList
-  setError(orderList: OrderList, failure: Failure): OrderList
-  appendPage(orderList: OrderList, loaded: {page: OrderPage, users: UserRecord[]}): OrderList
-  refresh(orderList: OrderList, loaded: {page: OrderPage, users: UserRecord[]}): OrderList
-  setOrderUpdating(orderList: OrderList, order: {id: string, updating: boolean}): OrderList
-  updateOrder(orderList: OrderList, order: {id: string, updates: OrderListItemUpdates}): OrderList
-  removeOrder(orderList: OrderList, id: string): OrderList
-  hasOrders(orderList: OrderList): boolean
-  hasOrder(orderList: OrderList, id: string): boolean
-  isOrderUpdating(orderList: OrderList, id: string): boolean
-  isLoading(orderList: OrderList): boolean
-  isLoadingFirstPage(orderList: OrderList): boolean
-  isEmpty(orderList: OrderList): boolean
-  hasMore(orderList: OrderList): boolean
 }
 
 // Facades
@@ -180,8 +161,8 @@ export declare function OrderFacade(dependencies: Dependencies): {
 }
 
 export declare function OrderListFacade(dependencies: Dependencies): {
-  presentation: PresentationContainer<OrderList>
-  render(options?: {limit?: number}): Promise<void>
+  presentation: PresentationContainer<OrderListPresentation>
+  render(options?: {pageSize?: number}): Promise<void>
   update(options?: {refresh?: boolean}): Promise<void>
   openOrder(id: string): Promise<void>
   removeOrder(id: string): Promise<void>

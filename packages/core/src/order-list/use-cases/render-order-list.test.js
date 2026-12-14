@@ -1,15 +1,22 @@
 import {assert} from 'chai'
 import {assertCoreErrorAsync} from '../../errors/test-fixtures.js'
 import {InputError} from '../../errors/input-error.js'
-import {setupOrderList} from '../test-fixtures.js'
+import {setupOrderList, setupRenderedOrderList} from '../test-fixtures.js'
 import {OrderRecordStub, OrderPageStub} from '../../dependencies/order-store/test-fixtures.js'
-import {OrderListStub} from '../test-fixtures.js'
 
 suite('Render order list', () => {
   test('present empty order list before rendering', () => {
     const {presentation} = setupOrderList()
 
-    assert.deepEqual(presentation.get(), {loading: false, list: [], error: undefined, offset: 0, limit: 5, total: 0})
+    assert.deepEqual(presentation.get(), {
+      orders: [],
+      total: 0,
+      page: 0,
+      pageSize: 5,
+      loading: false,
+      hasMore: false,
+      error: undefined,
+    })
   })
 
   test('load first page of 5 orders by default', async () => {
@@ -18,17 +25,17 @@ suite('Render order list', () => {
     await orderList.render()
 
     assert.deepEqual(orderStore.listOrders.theOnlyCall[0], {offset: 0, limit: 5})
-    assert.equal(presentation.get().limit, 5)
+    assert.equal(presentation.get().pageSize, 5)
   })
 
-  ;[1, 10].forEach((limit) => {
-    test(`load first page of requested order count: ${limit}`, async () => {
+  ;[1, 10].forEach((pageSize) => {
+    test(`load first page of requested size: ${pageSize}`, async () => {
       const {orderList, presentation, orderStore} = setupOrderList()
 
-      await orderList.render({limit})
+      await orderList.render({pageSize})
 
-      assert.deepEqual(orderStore.listOrders.theOnlyCall[0], {offset: 0, limit})
-      assert.equal(presentation.get().limit, limit)
+      assert.deepEqual(orderStore.listOrders.theOnlyCall[0], {offset: 0, limit: pageSize})
+      assert.equal(presentation.get().pageSize, pageSize)
     })
   })
 
@@ -39,7 +46,7 @@ suite('Render order list', () => {
 
     await orderList.render()
 
-    assert.deepEqual(presentation.get().list.map(({id}) => id), ['1', '2'])
+    assert.deepEqual(presentation.get().orders.map(({id}) => id), ['1', '2'])
   })
 
   test('replace previously rendered orders, when rendered again', async () => {
@@ -48,35 +55,36 @@ suite('Render order list', () => {
       .returns(OrderPageStub.make({list: [OrderRecordStub.make({id: 'previous'})], total: 1}))
     orderStore.listOrders.for({offset: 0, limit: 3})
       .returns(OrderPageStub.make({list: [OrderRecordStub.make({id: 'current'})], total: 1}))
-    await orderList.render({limit: 5})
+    await orderList.render({pageSize: 5})
 
-    await orderList.render({limit: 3})
+    await orderList.render({pageSize: 3})
 
-    assert.deepEqual(presentation.get().list.map(({id}) => id), ['current'])
+    assert.deepEqual(presentation.get().orders.map(({id}) => id), ['current'])
   })
 
-  ;[0, -1, 1.5, '5', null].forEach((limit) => {
-    test(`reject invalid limit: ${JSON.stringify(limit)}`, async () => {
+  ;[0, -1, 1.5, '5', null].forEach((pageSize) => {
+    test(`reject invalid page size: ${JSON.stringify(pageSize)}`, async () => {
       const {orderList, orderStore} = setupOrderList()
 
-      await assertCoreErrorAsync(() => orderList.render({limit}), {
+      await assertCoreErrorAsync(() => orderList.render({pageSize}), {
         type: InputError,
-        message: 'Limit must be a positive integer',
-        code: 'invalid-limit',
+        message: 'Page size must be a positive integer',
+        code: 'invalid-page-size',
       })
       assert.isFalse(orderStore.listOrders.called)
     })
   })
 
   test('present only rendered orders, when rendered during loading more', async () => {
-    const {orderList, presentation, orderStore, userStore} = setupOrderList({
-      presentation: OrderListStub.make({list: OrderListStub.makeOrders(5)}),
+    const {orderList, presentation, orderStore, userStore} = await setupRenderedOrderList({
+      orders: OrderRecordStub.makeMany(5),
+      total: 10,
     })
     orderStore.listOrders.defer()
     userStore.getUsers.defer()
 
     const loadingMore = orderList.update()
-    const rendering = orderList.render({limit: 10})
+    const rendering = orderList.render({pageSize: 10})
     const renderedPage = orderStore.listOrders.resolve(1, OrderPageStub.make({list: [OrderRecordStub.make({id: 'rendered'})]}))
     const renderedPageUsers = userStore.getUsers.resolve(0, [])
     const stalePage = orderStore.listOrders.resolve(0, OrderPageStub.make({list: [OrderRecordStub.make({id: 'stale'})]}))
@@ -87,6 +95,6 @@ suite('Render order list', () => {
     await stalePage
     await loadingMore
 
-    assert.deepEqual(presentation.get().list.map(({id}) => id), ['rendered'])
+    assert.deepEqual(presentation.get().orders.map(({id}) => id), ['rendered'])
   })
 })

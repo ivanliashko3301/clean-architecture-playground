@@ -27,8 +27,8 @@ suite('order list', () => {
       test(`reject invalid limit: ${JSON.stringify(limit)}`, () => {
         assertCoreError(() => OrderList.make({limit}), {
           type: InputError,
-          message: 'Limit must be a positive integer',
-          code: 'invalid-limit',
+          message: 'Page size must be a positive integer',
+          code: 'invalid-page-size',
         })
       })
     })
@@ -41,7 +41,7 @@ suite('order list', () => {
     })
 
     test('read first page of empty list', () => {
-      assert.deepEqual(OrderList.getNextPageQuery(OrderList.make()), {offset: 0, limit: 5})
+      assert.deepEqual(OrderList.getNextPageQuery(OrderListStub.make()), {offset: 0, limit: 5})
     })
 
     test('read from offset, not from loaded order count', () => {
@@ -62,13 +62,13 @@ suite('order list', () => {
     })
 
     test('read first page of empty list', () => {
-      assert.deepEqual(OrderList.getRefreshQuery(OrderList.make()), {offset: 0, limit: 5})
+      assert.deepEqual(OrderList.getRefreshQuery(OrderListStub.make()), {offset: 0, limit: 5})
     })
   })
 
   suite('set loading', () => {
     test('set loading state', () => {
-      assert.isTrue(OrderList.setLoading(OrderList.make(), true).loading)
+      assert.isTrue(OrderList.setLoading(OrderListStub.make(), true).loading)
       assert.isFalse(OrderList.setLoading(OrderListStub.make({loading: true}), false).loading)
     })
 
@@ -101,14 +101,14 @@ suite('order list', () => {
   suite('append page', () => {
     test('present page orders with their user names', () => {
       const order = OrderRecordStub.make({id: '1', user: 'userId'})
-      const orderList = OrderList.appendPage(OrderList.make(), {
+      const orderList = OrderList.appendPage(OrderListStub.make(), {
         page: OrderPageStub.make({list: [order]}),
         users: [UserRecordStub.make({id: 'anotherUserId', name: 'Another'}), UserRecordStub.make({id: 'userId', name: 'Name'})],
       })
       assert.deepEqual(orderList.list, [{
         id: '1',
         createdDate: order.createdDate,
-        user: 'Name',
+        userName: 'Name',
         sum: order.sum,
         paymentStatus: order.paymentStatus,
         fulfillmentStatus: order.fulfillmentStatus,
@@ -117,11 +117,11 @@ suite('order list', () => {
     })
 
     test('present no user name, when user is missing', () => {
-      const orderList = OrderList.appendPage(OrderList.make(), {
+      const orderList = OrderList.appendPage(OrderListStub.make(), {
         page: OrderPageStub.make({list: [OrderRecordStub.make({user: 'userId'})]}),
         users: [],
       })
-      assert.isUndefined(orderList.list[0].user)
+      assert.isUndefined(orderList.list[0].userName)
     })
 
     test('append page orders and move offset', () => {
@@ -158,7 +158,7 @@ suite('order list', () => {
         page: OrderPageStub.make({list: [OrderRecordStub.make({user: 'userId'})]}),
         users: [UserRecordStub.make({id: 'userId', name: 'Name'})],
       })
-      assert.equal(orderList.list[0].user, 'Name')
+      assert.equal(orderList.list[0].userName, 'Name')
     })
 
     test('stop loading', () => {
@@ -275,7 +275,7 @@ suite('order list', () => {
 
   suite('has orders', () => {
     test('false for empty list', () => {
-      assert.isFalse(OrderList.hasOrders(OrderList.make()))
+      assert.isFalse(OrderList.hasOrders(OrderListStub.make()))
     })
 
     test('true for list with orders', () => {
@@ -303,43 +303,24 @@ suite('order list', () => {
     })
   })
 
+  suite('get page', () => {
+    ;[
+      {offset: 0, limit: 5, page: 0},
+      {offset: 5, limit: 5, page: 1},
+      {offset: 6, limit: 5, page: 2},
+      {offset: 4, limit: 5, page: 1},
+    ].forEach(({offset, limit, page}) => {
+      test(`count loaded pages: offset ${offset}, page size ${limit} → page ${page}`, () => {
+        const orderList = OrderListStub.make({limit, offset, list: OrderListStub.makeOrders(offset)})
+        assert.equal(OrderList.getPage(orderList), page)
+      })
+    })
+  })
+
   suite('is loading', () => {
     test('reflect loading state', () => {
-      assert.isFalse(OrderList.isLoading(OrderList.make()))
+      assert.isFalse(OrderList.isLoading(OrderListStub.make()))
       assert.isTrue(OrderList.isLoading(OrderListStub.make({loading: true})))
-    })
-  })
-
-  suite('is loading first page', () => {
-    test('true, when loading empty list', () => {
-      assert.isTrue(OrderList.isLoadingFirstPage(OrderListStub.make({loading: true})))
-    })
-
-    test('false, when loading more orders', () => {
-      const orderList = OrderListStub.make({loading: true, list: OrderListStub.makeOrders(1)})
-      assert.isFalse(OrderList.isLoadingFirstPage(orderList))
-    })
-
-    test('false, when not loading', () => {
-      assert.isFalse(OrderList.isLoadingFirstPage(OrderList.make()))
-    })
-  })
-
-  suite('is empty', () => {
-    test('true, when loaded with no orders', () => {
-      assert.isTrue(OrderList.isEmpty(OrderListStub.make({total: 0})))
-    })
-
-    test('false, while loading', () => {
-      assert.isFalse(OrderList.isEmpty(OrderListStub.make({loading: true})))
-    })
-
-    test('false, when loading failed', () => {
-      assert.isFalse(OrderList.isEmpty(OrderListStub.make({error: {message: 'Oj vej', code: 'code'}})))
-    })
-
-    test('false, when there are orders', () => {
-      assert.isFalse(OrderList.isEmpty(OrderListStub.make({list: OrderListStub.makeOrders(1)})))
     })
   })
 
@@ -355,7 +336,7 @@ suite('order list', () => {
     })
 
     test('false for empty list', () => {
-      assert.isFalse(OrderList.hasMore(OrderList.make()))
+      assert.isFalse(OrderList.hasMore(OrderListStub.make()))
     })
   })
 })

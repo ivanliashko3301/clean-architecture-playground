@@ -1,5 +1,6 @@
 import {Atom} from '@borshch/utilities'
 import {OrderList} from './order-list.js'
+import {OrderListPresentation} from './order-list-presentation.js'
 import {RenderOrderList} from './use-cases/render-order-list.js'
 import {UpdateOrderList} from './use-cases/update-order-list.js'
 import {OpenOrder} from './use-cases/open-order.js'
@@ -11,7 +12,7 @@ export const OrderListFacade = ({orderStore, userStore, navigator, notifier}) =>
   const updateOrderList = UpdateOrderList({orderList, orderStore, userStore, notifier})
 
   return {
-    presentation: orderList,
+    presentation: orderList.view(OrderListPresentation.fromOrderList),
     render: RenderOrderList({orderList, updateOrderList}),
     update: updateOrderList,
     openOrder: OpenOrder({orderList, navigator, notifier}),

@@ -1,14 +1,15 @@
 import {assert} from 'chai'
 import {assertCoreErrorAsync} from '../../errors/test-fixtures.js'
 import {InputError} from '../../errors/input-error.js'
-import {OrderListStub, setupOrderList} from '../test-fixtures.js'
+import {setupRenderedOrderList} from '../test-fixtures.js'
+import {OrderRecordStub} from '../../dependencies/order-store/test-fixtures.js'
 import {OrderStoreError} from '../../dependencies/order-store/order-store.js'
 
 suite('Remove order from list', () => {
+  const ids = (presentation) => presentation.get().orders.map(({id}) => id)
+
   test('ask for removal confirmation', async () => {
-    const {orderList, notifier} = setupOrderList({
-      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: '1'})]}),
-    })
+    const {orderList, notifier} = await setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('1')})
 
     await orderList.removeOrder('1')
 
@@ -16,12 +17,7 @@ suite('Remove order from list', () => {
   })
 
   test('mark order as updating', async () => {
-    const {orderList, presentation, notifier, orderStore} = setupOrderList({
-      presentation: OrderListStub.make({list: [
-        OrderListStub.makeOrder({id: '1', updating: false}),
-        OrderListStub.makeOrder({id: '2', updating: false}),
-      ]}),
-    })
+    const {orderList, presentation, notifier, orderStore} = await setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('1', '2')})
     notifier.confirm.defer()
     orderStore.removeOrder.defer()
 
@@ -30,7 +26,7 @@ suite('Remove order from list', () => {
     await notifier.confirm.resolve(0, true)
     await notifier.confirm.resolve(1, true)
 
-    const {list: [order1, order2]} = presentation.get()
+    const {orders: [order1, order2]} = presentation.get()
     assert.equal(order1.updating, true)
     assert.equal(order2.updating, true)
 
@@ -38,70 +34,63 @@ suite('Remove order from list', () => {
   })
 
   test('remove order, when confirmed', async () => {
-    const order1 = OrderListStub.makeOrder({id: '1'})
-    const order2 = OrderListStub.makeOrder({id: '2'})
-    const {orderList, presentation, orderStore, notifier} = setupOrderList({
-      presentation: OrderListStub.make({offset: 2, total: 3, list: [order1, order2]}),
+    const {orderList, presentation, orderStore, notifier} = await setupRenderedOrderList({
+      orders: OrderRecordStub.makeWithIds('1', '2'),
+      total: 3,
     })
     notifier.confirm.returns(true)
 
     await orderList.removeOrder('1')
 
     assert.deepEqual(orderStore.removeOrder.lastCall, ['1'])
-    assert.deepInclude(presentation.get(), {
-      list: [order2],
-      offset: 1,
-      total: 2,
-    })
+    assert.deepEqual(ids(presentation), ['2'])
+    assert.equal(presentation.get().total, 2)
 
     await orderList.removeOrder('2')
 
     assert.deepEqual(orderStore.removeOrder.lastCall, ['2'])
-    assert.deepInclude(presentation.get(), {
-      list: [],
-      offset: 0,
-      total: 1,
+    assert.deepEqual(ids(presentation), [])
+    assert.equal(presentation.get().total, 1)
+  })
+
+  test('load next page after remaining orders, when loading more after removal', async () => {
+    const {orderList, orderStore, notifier} = await setupRenderedOrderList({
+      orders: OrderRecordStub.makeWithIds('1', '2'),
+      total: 5,
+      pageSize: 2,
     })
+    notifier.confirm.returns(true)
+
+    await orderList.removeOrder('1')
+    await orderList.update()
+
+    assert.deepEqual(orderStore.listOrders.lastCall[0], {offset: 1, limit: 2})
   })
 
   test('do not remove order, when not confirmed', async () => {
-    const order = OrderListStub.makeOrder({id: '1'})
-    const {orderList, presentation, orderStore, notifier} = setupOrderList({
-      presentation: OrderListStub.make({offset: 1, total: 2, list: [order]}),
-    })
+    const {orderList, presentation, orderStore, notifier} = await setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('1')})
+    const renderedPresentation = presentation.get()
     notifier.confirm.returns(false)
 
     await orderList.removeOrder('1')
 
-    assert.deepEqual(orderStore.removeOrder.called, false)
-    assert.deepInclude(presentation.get(), {
-      list: [order],
-      offset: 1,
-      total: 2,
-    })
+    assert.isFalse(orderStore.removeOrder.called)
+    assert.deepEqual(presentation.get(), renderedPresentation)
   })
 
   test('do not remove order, when data store operation failed', async () => {
-    const order = OrderListStub.makeOrder({id: '1', updating: false})
-    const {orderList, presentation, orderStore, notifier} = setupOrderList({
-      presentation: OrderListStub.make({offset: 1, list: [order]}),
-    })
+    const {orderList, presentation, orderStore, notifier} = await setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('1')})
+    const renderedPresentation = presentation.get()
     notifier.confirm.returns(true)
     orderStore.removeOrder.fails(new OrderStoreError('Oj vej', {code: '001'}))
 
     await orderList.removeOrder('1')
 
-    assert.deepInclude(presentation.get(), {
-      list: [order],
-      offset: 1,
-    })
+    assert.deepEqual(presentation.get(), renderedPresentation)
   })
 
   test('show notification, when data store operation failed', async () => {
-    const order = OrderListStub.makeOrder({id: '1', updating: false})
-    const {orderList, orderStore, notifier} = setupOrderList({
-      presentation: OrderListStub.make({offset: 1, list: [order]}),
-    })
+    const {orderList, orderStore, notifier} = await setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('1')})
     notifier.confirm.returns(true)
 
     orderStore.removeOrder.fails(new OrderStoreError('Oj vej', {code: '001'}))
@@ -114,10 +103,8 @@ suite('Remove order from list', () => {
   })
 
   test('reject removing order, which is not in the list', async () => {
-    const {orderList, presentation, notifier, orderStore} = setupOrderList({
-      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: '1'})], offset: 1, total: 1}),
-    })
-    const initialPresentation = presentation.get()
+    const {orderList, presentation, notifier, orderStore} = await setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('1')})
+    const renderedPresentation = presentation.get()
 
     await assertCoreErrorAsync(() => orderList.removeOrder('unknownId'), {
       type: InputError,
@@ -126,13 +113,11 @@ suite('Remove order from list', () => {
     })
     assert.isFalse(notifier.confirm.called)
     assert.isFalse(orderStore.removeOrder.called)
-    assert.deepEqual(presentation.get(), initialPresentation)
+    assert.deepEqual(presentation.get(), renderedPresentation)
   })
 
   test('reject removing order, which is being removed', async () => {
-    const {orderList, notifier, orderStore} = setupOrderList({
-      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: '1'})], offset: 1, total: 1}),
-    })
+    const {orderList, notifier, orderStore} = await setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('1')})
     notifier.confirm.defer()
     orderStore.removeOrder.defer()
     const removing = orderList.removeOrder('1')
@@ -149,12 +134,10 @@ suite('Remove order from list', () => {
   })
 
   suite('when order list is rendered again during removal', () => {
-    const setupRerendered = () => setupOrderList({
-      presentation: OrderListStub.make({list: [OrderListStub.makeOrder({id: '1'})]}),
-    })
+    const setupRerendered = () => setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('1')})
 
     test('do not remove order, which is no longer listed after confirmation', async () => {
-      const {orderList, presentation, orderStore, notifier} = setupRerendered()
+      const {orderList, presentation, orderStore, notifier} = await setupRerendered()
       notifier.confirm.defer()
 
       const removing = orderList.removeOrder('1')
@@ -169,7 +152,7 @@ suite('Remove order from list', () => {
     })
 
     test('keep rerendered list, when removal succeeded', async () => {
-      const {orderList, presentation, orderStore, notifier} = setupRerendered()
+      const {orderList, presentation, orderStore, notifier} = await setupRerendered()
       notifier.confirm.defer()
       orderStore.removeOrder.defer()
 
@@ -186,7 +169,7 @@ suite('Remove order from list', () => {
     })
 
     test('keep rerendered list and show notification, when removal failed', async () => {
-      const {orderList, presentation, orderStore, notifier} = setupRerendered()
+      const {orderList, presentation, orderStore, notifier} = await setupRerendered()
       notifier.confirm.defer()
       orderStore.removeOrder.defer()
 

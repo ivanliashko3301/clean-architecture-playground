@@ -23,6 +23,8 @@ export const OrderRecordStub = {
 
   makeMany: (count) => Array(count).fill(undefined).map(() => OrderRecordStub.make()),
 
+  makeWithIds: (...ids) => ids.map((id) => OrderRecordStub.make({id})),
+
   makeCorrupted: (record = {}) => ({...OrderRecordStub.make(), ...record}),
 }
 
