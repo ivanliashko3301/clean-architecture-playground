@@ -250,12 +250,12 @@ suite('update order list', () => {
 
   test('loads more items to list by default', async () => {
     const {orderList, presentation, orderStore} = await setupRenderedOrderList({
-      orders: [OrderRecordStub.make({id: 'id'})],
+      orders: OrderRecordStub.makeWithIds('id'),
       total: 3,
       pageSize: 1,
     })
     orderStore.listOrders.for({offset: 1, limit: 1}).returns(OrderPageStub.make({
-      list: [OrderRecordStub.make({id: 'anotherId'})],
+      list: OrderRecordStub.makeWithIds('anotherId'),
       total: 3,
     }))
 

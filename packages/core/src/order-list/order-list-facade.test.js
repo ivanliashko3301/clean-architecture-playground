@@ -5,7 +5,7 @@ import {OrderPageStub, OrderRecordStub} from '../dependencies/order-store/test-f
 suite('order list facade', () => {
   test('notify presentation subscribers about order list changes', async () => {
     const {orderList, presentation, orderStore} = setupOrderList()
-    orderStore.listOrders.returns(OrderPageStub.make({list: [OrderRecordStub.make({id: '1'})]}))
+    orderStore.listOrders.returns(OrderPageStub.make({list: OrderRecordStub.makeWithIds('1')}))
     const notifications = []
     presentation.subscribe(({loading, orders}) => notifications.push({loading, ids: orders.map(({id}) => id)}))
 

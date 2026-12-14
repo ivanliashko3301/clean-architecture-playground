@@ -42,7 +42,7 @@ suite('Render order list', () => {
   test('present loaded first page', async () => {
     const {orderList, presentation, orderStore} = setupOrderList()
     orderStore.listOrders.for({offset: 0, limit: 5})
-      .returns(OrderPageStub.make({list: [OrderRecordStub.make({id: '1'}), OrderRecordStub.make({id: '2'})], total: 2}))
+      .returns(OrderPageStub.make({list: OrderRecordStub.makeWithIds('1', '2'), total: 2}))
 
     await orderList.render()
 
@@ -52,9 +52,9 @@ suite('Render order list', () => {
   test('replace previously rendered orders, when rendered again', async () => {
     const {orderList, presentation, orderStore} = setupOrderList()
     orderStore.listOrders.for({offset: 0, limit: 5})
-      .returns(OrderPageStub.make({list: [OrderRecordStub.make({id: 'previous'})], total: 1}))
+      .returns(OrderPageStub.make({list: OrderRecordStub.makeWithIds('previous'), total: 1}))
     orderStore.listOrders.for({offset: 0, limit: 3})
-      .returns(OrderPageStub.make({list: [OrderRecordStub.make({id: 'current'})], total: 1}))
+      .returns(OrderPageStub.make({list: OrderRecordStub.makeWithIds('current'), total: 1}))
     await orderList.render({pageSize: 5})
 
     await orderList.render({pageSize: 3})
@@ -85,9 +85,9 @@ suite('Render order list', () => {
 
     const loadingMore = orderList.update()
     const rendering = orderList.render({pageSize: 10})
-    const renderedPage = orderStore.listOrders.resolve(1, OrderPageStub.make({list: [OrderRecordStub.make({id: 'rendered'})]}))
+    const renderedPage = orderStore.listOrders.resolve(1, OrderPageStub.make({list: OrderRecordStub.makeWithIds('rendered')}))
     const renderedPageUsers = userStore.getUsers.resolve(0, [])
-    const stalePage = orderStore.listOrders.resolve(0, OrderPageStub.make({list: [OrderRecordStub.make({id: 'stale'})]}))
+    const stalePage = orderStore.listOrders.resolve(0, OrderPageStub.make({list: OrderRecordStub.makeWithIds('stale')}))
 
     await renderedPage
     await renderedPageUsers

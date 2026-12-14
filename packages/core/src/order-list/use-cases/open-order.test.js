@@ -8,7 +8,7 @@ import {setupRenderedOrderList} from '../test-fixtures.js'
 suite('open order', () => {
   test('navigate to order', async () => {
     const {orderList, navigator} = await setupRenderedOrderList({
-      orders: [OrderRecordStub.make({id: 'id'}), OrderRecordStub.make({id: 'anotherId'})],
+      orders: OrderRecordStub.makeWithIds('id', 'anotherId'),
     })
 
     await orderList.openOrder('id')
@@ -20,7 +20,7 @@ suite('open order', () => {
 
   test('reject opening order, which is being removed', async () => {
     const {orderList, navigator, notifier, orderStore} = await setupRenderedOrderList({
-      orders: [OrderRecordStub.make({id: 'id'})],
+      orders: OrderRecordStub.makeWithIds('id'),
     })
     notifier.confirm.defer()
     orderStore.removeOrder.defer()
@@ -38,7 +38,7 @@ suite('open order', () => {
   })
 
   test('reject opening order, which is not in the list', async () => {
-    const {orderList, navigator} = await setupRenderedOrderList({orders: [OrderRecordStub.make({id: 'id'})]})
+    const {orderList, navigator} = await setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('id')})
 
     await assertCoreErrorAsync(() => orderList.openOrder('unknownId'), {
       type: InputError,
@@ -49,7 +49,7 @@ suite('open order', () => {
   })
 
   test('present error when navigation failed', async () => {
-    const {orderList, navigator, notifier} = await setupRenderedOrderList({orders: [OrderRecordStub.make({id: 'id'})]})
+    const {orderList, navigator, notifier} = await setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('id')})
 
     navigator.open.fails(new NavigatorError('Oj vej', {code: '001'}))
     await orderList.openOrder('id')

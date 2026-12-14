@@ -65,7 +65,7 @@ suite('update order in list', () => {
   })
 
   test('reject updating order, which is not in the list', async () => {
-    const {orderList} = await setupRenderedOrderList({orders: [OrderRecordStub.make({id: 'id'})]})
+    const {orderList} = await setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('id')})
 
     await assertCoreErrorAsync(() => orderList.updateOrder('unknownId', {paymentStatus: 'paid'}), {
       type: InputError,
@@ -76,7 +76,7 @@ suite('update order in list', () => {
 
   ;[undefined, null, 'paid'].forEach((updates) => {
     test(`reject updates, which are not an object: ${JSON.stringify(updates)}`, async () => {
-      const {orderList} = await setupRenderedOrderList({orders: [OrderRecordStub.make({id: 'id'})]})
+      const {orderList} = await setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('id')})
 
       await assertCoreErrorAsync(() => orderList.updateOrder('id', updates), {
         type: InputError,
@@ -87,7 +87,7 @@ suite('update order in list', () => {
   })
 
   test('reject not updatable fields', async () => {
-    const {orderList, presentation} = await setupRenderedOrderList({orders: [OrderRecordStub.make({id: 'id'})]})
+    const {orderList, presentation} = await setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('id')})
     const renderedPresentation = presentation.get()
 
     await assertCoreErrorAsync(
@@ -102,7 +102,7 @@ suite('update order in list', () => {
   })
 
   test('reject invalid field values', async () => {
-    const {orderList, presentation} = await setupRenderedOrderList({orders: [OrderRecordStub.make({id: 'id'})]})
+    const {orderList, presentation} = await setupRenderedOrderList({orders: OrderRecordStub.makeWithIds('id')})
     const renderedPresentation = presentation.get()
 
     await assertCoreErrorAsync(

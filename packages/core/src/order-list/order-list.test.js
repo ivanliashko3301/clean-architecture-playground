@@ -127,7 +127,7 @@ suite('order list', () => {
     test('append page orders and move offset', () => {
       const first = OrderListStub.makeOrder({id: '1'})
       const orderList = OrderList.appendPage(OrderListStub.make({list: [first], total: 5}), {
-        page: OrderPageStub.make({list: [OrderRecordStub.make({id: '2'})], total: 6}),
+        page: OrderPageStub.make({list: OrderRecordStub.makeWithIds('2'), total: 6}),
         users: [],
       })
       assert.deepEqual(orderList.list.map(({id}) => id), ['1', '2'])
@@ -147,7 +147,7 @@ suite('order list', () => {
     test('replace orders with page orders and reset offset', () => {
       const orderList = OrderList.refresh(
         OrderListStub.make({list: ['1', '2'].map((id) => OrderListStub.makeOrder({id})), total: 5}),
-        {page: OrderPageStub.make({list: [OrderRecordStub.make({id: '3'})], total: 4}), users: []},
+        {page: OrderPageStub.make({list: OrderRecordStub.makeWithIds('3'), total: 4}), users: []},
       )
       assert.deepEqual(orderList.list.map(({id}) => id), ['3'])
       assert.deepInclude(orderList, {offset: 1, total: 4})
